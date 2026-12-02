@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.140.0 — 2026-12-02
+
+### Changed
+
+- **A worker stopped by an API error is resumed before it is replaced.** Observed on a `/pln-pr` run. The post-fix checker hit the Fable monthly spend limit four and a half minutes in, after about thirty reads across all seven fixes. The coordinator started a fresh checker, which redid that work, and told the user the stopped checker "had written nothing". That was true of its report files and said nothing about the work it lost. Implementation and `/pln-pr`'s fix phase now resume such a worker once with its transcript intact, through `SendMessage` on Claude Code and the continue tool on Codex. A fresh worker starts only if the resume also ends on an API error. When one does, the user is told how long the lost worker had run.
+
+  Both hosts were checked against mock model servers before this was written: Claude Code 2.1.334, and Codex 0.172.0 with both multi-agent tool sets. A worker stopped by a usage-limit error was continued, and it still held its task and its earlier tool results. On Claude Code a resumed worker runs on the model it was launched with, not the session's current model. So after a model-specific limit and a switch to another model, the resume fails at once and the fresh worker starts, as before.
+
 ## 1.139.0 — 2026-11-18
 
 ### Fixed

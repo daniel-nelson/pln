@@ -79,6 +79,8 @@ A finding whose every available repair the owner's recorded constraints rule out
 
 <!-- pln:include pr-fix-invoke -->
 
+<!-- pln:include api-error-resume -->
+
 ### Step 5. Post-fix assurance — the second pass
 
 **The review runs once; the second pass checks the fixes and looks for nothing new.** Every fix creates a new candidate; recompute its exact fingerprint before assurance. A round in which no cluster changed the tree — every finding deferred or held — created none: it runs no post-fix reader and leaves `Settled candidate` unchanged. One fresh post-fix verifier reads the fixes and checks that each did what it said; no red-team pass follows the fixes, and the four-reader cap is the review's alone. A trivial fix still gets that fresh verifier — the coordinator validated the fix and may not also certify that no deeper review was needed, which is the whole reason that reader is fresh.

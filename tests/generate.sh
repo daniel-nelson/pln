@@ -2317,6 +2317,35 @@ grep -qF 'Alongside the peer' <<<"$spawn_x" \
 grep -qF 'wait_agent' <<<"$spawn_x" \
   || fail "the codex build's concurrency seam is not the native wait loop"
 
+# ─── a worker killed by an API error is resumed before it is replaced ─────────
+# Its transcript survives the error, so a fresh worker throws away everything it
+# had read, run and concluded. Verified on Claude Code 2.1.334 and Codex 0.172.0
+# (v1 and v2 tool sets) against mock model servers: a usage-limit death, then a
+# continuation that still held the task, the earlier tool result and the
+# follow-up. On Claude the resume runs on the launch model, which is why a
+# resume that fails again is what releases the fresh worker. The rule lives in
+# the two phases that dispatch single named workers and in no router, which has
+# no bytes for it.
+resume_anchor_c='A worker that ended on an API error is resumed once before it is replaced'
+resume_anchor_x='A worker that ended on an API error is continued once before it is replaced'
+for rel in phases/pln/implementation.md phases/pln-pr/fix.md; do
+  has "$real_c/$rel" "$resume_anchor_c" "$real_c/$rel replaces a worker an API error stopped without resuming it"
+  has "$real_c/$rel" 'runs on the model it was launched with' \
+    "$real_c/$rel does not say a resumed worker keeps its launch model"
+  has "$real_x/$rel" "$resume_anchor_x" "$real_x/$rel replaces a worker an API error stopped without continuing it"
+  has "$real_x/$rel" "Spawning's table" "$real_x/$rel does not name which continue tool to use"
+  has "$real_c/$rel" 'tell the user how long the lost worker had run' \
+    "$real_c/$rel restarts a worker without saying what the restart redoes"
+  has "$real_x/$rel" 'tell the user how long the lost worker had run' \
+    "$real_x/$rel restarts a worker without saying what the restart redoes"
+  hasnt "$real_c/$rel" "$resume_anchor_x" "$real_c/$rel carries the codex continuation rule"
+  hasnt "$real_x/$rel" "$resume_anchor_c" "$real_x/$rel carries the claude resume rule"
+done
+for router in SKILL.md pln-pr/SKILL.md; do
+  hasnt "$real_c/$router" "$resume_anchor_c" "$real_c/$router carries the API-error resume rule"
+  hasnt "$real_x/$router" "$resume_anchor_x" "$real_x/$router carries the API-error continuation rule"
+done
+
 # ─── and nothing above touched the working tree ───────────────────────────────
 if [ -d "$REPO_DIR/.git" ]; then
   tracked_targets="$(git -C "$REPO_DIR" ls-files -- $targets)"

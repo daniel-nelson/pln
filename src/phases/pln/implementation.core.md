@@ -37,6 +37,8 @@ Leases keep their whole job and gain weight: they bound what a worker may write 
 **Whoever moves the tree re-syncs it.** When an integrated item changes dependency declarations, the coordinator brings the environment back in step with the tree it just changed — an install that is not permitted to alter the lockfile — before releasing the next item. That is a coordinator action at integration, attributed to no item and appearing on no dashboard. A worker that finds the tree's lockfile ahead of what is installed says so and stops rather than fixing it.
 
 <!-- pln:include step5-orchestration -->
+
+<!-- pln:include api-error-resume -->
 <!-- pln:only codex -->
 
 <!-- pln:include goal-persistence -->

@@ -44,7 +44,7 @@ You do not do the work yourself in the foreground between items — no edits, te
 
 **Some work stays with you, queued for the close.** Mark it `queued — main` in `## Work` and do it in Step 5:
 
-- Anything that drives the user's browser or desktop (Claude in Chrome, computer use) — one browser can't be shared, and you must explain browser access to the user yourself.
+- Anything that drives the user's browser or desktop — one browser can't be shared.
 - Anything that needs the user's own sign-in, consent, or approval while it runs.
 - Anything the user asked to see you do, or asked to hold until the end.
 
@@ -78,7 +78,7 @@ On engaging, work out everything you were going to tell the user, then write it 
 
 **Do all the research now, for every item.** Check the facts, work out the options and your recommendation for each one, and save them under `## Notes` in the file. Once item 1 is delivered, each following item should need nothing but the file. If checking shows an item isn't real any more, drop it or turn it into a KNOW; don't ask about it.
 
-Location: `~/.one-by-one/YYYY-MM-DD-HHMM-<short-slug>.md`. Create the directory if needed, and point `~/.one-by-one/latest.md` at the new file (`ln -sf`). Never write the list into the user's project directory — it isn't theirs to clean up.
+Location: `${PLN_STATE_DIR:-$HOME/.pln}/one-by-one/YYYY-MM-DD-HHMM-<short-slug>.md`. Create that list directory if needed, and point its `latest.md` at the new file (`ln -sf`). Never write the list into the user's project directory — it isn't theirs to clean up.
 
 Classify every item as exactly one of:
 
@@ -90,7 +90,7 @@ Order by what unblocks the most: things they need to understand before they can 
 
 **Scope the list to what was already on the table.** It holds what you had just said or were about to say when they invoked it — for example, a batch of review findings, a long explanation, a set of next steps. It does not hold the main flow's future work. If you're in a `pln` interview, the interview questions that come after this batch stay with pln, which already asks one at a time; don't copy them into the list.
 
-**Record the main flow** in the `Returns to:` line: what was underway and the concrete next step it was waiting on, e.g. `pln interview for the Dream reports — next question: which release version`, or `pln-pr fix pass — waiting on these decisions, then dispatch fixes`. If nothing was underway (a standalone question), write `Returns to: nothing`.
+**Record the main flow** in the `Returns to:` line: what was underway and the concrete next step it was waiting on, e.g. `pln interview for the refund flow — next question: which release version`, or `pln-pr fix pass — waiting on these decisions, then dispatch fixes`. If nothing was underway (a standalone question), write `Returns to: nothing`.
 
 ### File format
 
@@ -207,13 +207,13 @@ When every item is `[x]` or `[~]`, bring back the deferred ones. When those are 
 
 From here on, the mode is **off**. Answer the rest of the session normally: no step markers, no `Continue?`, no one-item limit, no list upkeep. That includes the main flow's own questions — if pln asks one question at a time, that's pln's pacing, not this skill's. Don't slip back into one-by-one habits because they were in effect a few turns ago. Only a new `{{ONE_BY_ONE_CMD}}` switches it on again, with a new list and the same scope.
 
-If the session ends mid-list, the file stands on its own. On a later `{{ONE_BY_ONE_CMD}}`, check `~/.one-by-one/latest.md` first: if it's `active`, offer to resume it from the current item instead of starting a new list.
+If the session ends mid-list, the file stands on its own. On a later `{{ONE_BY_ONE_CMD}}`, check the list directory's `latest.md` first: if it's `active`, offer to resume it from the current item instead of starting a new list.
 
 ## Turning it off
 
 **Check the invocation argument first.** If the skill was invoked as `{{ONE_BY_ONE_CMD}} off` — or with `stop`, `done`, `finished`, `exit`, `quit`, or `end` as the argument — do not build or resume a list. Turn the mode off immediately:
 
-1. Read `~/.one-by-one/latest.md` if it exists.
+1. Read the list directory's `latest.md` if it exists.
 2. Set `Status: closed` in that file.
 3. Reply with one sentence confirming the mode is off, plus anything still unfinished — items marked `[ ]`, `[>]`, or `[~]` — in a single short list so nothing is silently dropped. Then finish the work already decided under `## Work` (as in Step 5), unless they've told you not to; leave undecided items alone, and leave running agents running unless they say to stop them. If there is no active list, just confirm.
 4. If there was a main flow (`Returns to:`), say you're back to it and carry on with its next step, as in Step 5.

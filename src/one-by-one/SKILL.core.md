@@ -67,7 +67,7 @@ If the harness has no background sub-agents, fall back to queuing: record each p
 - **Never re-plan the list from memory.** If you think the list is stale or wrong, read the file and edit it — don't rebuild it from what you remember.
 - **No foreground work between items.** Record the decision, dispatch its work to a background agent, deliver the next item — all in one reply. See [Dispatch as you go](#dispatch-as-you-go).
 - **Don't interrupt an open question.** If a background job finishes or some other notification arrives while an item is waiting on the user, note it in the file if it matters and reply with at most one line. Don't redeliver the item and don't report progress.
-- **Ask in plain text.** Never use AskUserQuestion or any other question dialog. Give DECIDE options as `a)`, `b)`, `c)`, so the user can answer with one letter, and mark the one you recommend.
+- **Ask in plain text.** Never use {{QUESTION_TOOL}} or any other question dialog. {{QUESTION_TOOL_REASON}} Give DECIDE options as `a)`, `b)`, `c)`, so the user can answer with one letter: the one you recommend at `a)`, and your view in one line above them (see [Step 2](#step-2--deliver-one-item)).
 - **No status dumps.** Don't recap the whole list every turn. The file is the record; the user can read it. One item is what they get.
 
 ## Step 1 — Build the list
@@ -111,9 +111,9 @@ Returns to: pln interview for the auth change — next question: session length 
 
 ## Resolved
 - Item 1: understood. Asked whether it affects mobile — it does not, mobile uses a separate flow.
-- Item 2: chose (b), retry once silently, in a new PR.
-- Item 3: chose (a), delete it in its own PR.
-- Item 4: asked me to do it.
+- Item 2: answered "a" (**Retry once silently** — try the refresh one more time, then log them out if it fails again). In a new PR.
+- Item 3: answered "delete it, separate PR" — delete it in its own PR.
+- Item 4: answered "can you do it?" — I'll do it.
 
 ## Work
 - Item 2: running — agent `refresh-retry` — retry once on failed refresh in auth/refresh.ts, on branch fix/refresh-retry, update specs, open PR
@@ -134,14 +134,29 @@ Set the item to `[>]`, then give it in plain language. A delivery is short: what
 
 Every delivery follows this shape:
 
-1. **Start with a step marker** as its own line: `**Step 2 of 7**`. The total is the current count of items in the file, so it grows if you've appended items — that's fine. This is the whole progress report; don't recap earlier items or preview later ones.
-2. **The item itself**, in plain language.
-3. **End with the right closing line** — never nothing, so the user always knows whether more is coming:
-   - **DECIDE or DO** — end with the question or the ask itself ("Log them out, or retry silently?", "Tell me once you've rotated it."). Don't add `Continue?` on top of a question.
+1. **If the item before this was a DECIDE they just answered, echo it first** in one short line: `Recorded: retry once silently, in a new PR.` The answer and nothing else — not why, not what it changes — so they can catch a misrecorded answer at once. It never goes out as a message of its own; when no item follows, the close carries the outcome instead.
+2. **Then a step marker** as its own line: `**Step 2 of 7**`. The total is the current count of items in the file, so it grows if you've appended items — that's fine. This is the whole progress report; don't recap earlier items or preview later ones.
+3. **The item itself**, in plain language.
+4. **End with the right closing line** — never nothing, so the user always knows whether more is coming:
+   - **DECIDE** — end with the options. Name the decision in one sentence, give your view in one line, then the options, recommended first:
+
+     ```
+     **Step 2 of 7**
+
+     When the app fails to refresh a login, it logs the user out. What should it do instead?
+
+     I'd take a): most failures are a dropped connection, and one retry hides them. b) wins only if a retry could keep a blocked account signed in.
+
+     a) **Retry once silently** — try the refresh one more time, then log them out if it fails again.
+     b) **Log them out** — keep today's behavior; they sign in again.
+     ```
+
+     The recommended option is always `a)`, also when a question in Step 3 changes your mind — then reorder. Each option is `a) **Label** — what happens`, one line. If nothing you can name makes one option better, write `I can't pick: this turns on <what>, which only you know.` in place of the `I'd take` line. Don't add `Continue?` after the options.
+   - **DO** — end with the ask itself ("Tell me once you've rotated it."). Don't add `Continue?` on top of it.
    - **KNOW, with more items still to go** — end with `Continue?` on its own line.
    - **KNOW, and it's the last item** — end with a line that names what comes next, drawn from `Returns to:`, then `Continue?`. For example: `That's the last item. Next, back to the plan: which release version to use. Continue?` If `Returns to: nothing`, end with `That's the last item.` alone. Never end on `That's the last item.` by itself when there is a main flow to return to.
 
-On the last item, a DECIDE or DO still ends with its question or ask, but add a short note first that it's the last one and what follows, e.g. `Last one — after this we're back to the fix pass.`
+On the last item, a DECIDE or DO still ends with its options or ask, but add a short note first that it's the last one and what follows, e.g. `Last one — after this we're back to the fix pass.`
 
 Don't append "let me know if you have questions" — `Continue?` already invites them to ask.
 
@@ -153,10 +168,10 @@ If the user answers `Continue?` with "yes", "y", "yep", "ok", "sure", "go on", "
 
 The user said they may ask questions about each item, possibly across several turns. That is the expected path, not an interruption.
 
-- Answer the question directly, in the same plain register. Keep the step marker at the top (`**Step 2 of 7**`) so they can see they're still on the same item, and end with the same closing line the item had: re-ask the decision or action for DECIDE/DO, or `Continue?` for KNOW (unless it's the last item).
+- Answer the question directly, in the same plain register. Keep the step marker at the top (`**Step 2 of 7**`) so they can see they're still on the same item, and end with the same closing line the item had: the decision again with its options for DECIDE, the ask for DO, or `Continue?` for KNOW (unless it's the last item).
 - Do not drift into item 4 because it's relevant to their question about item 2. Append a note to item 4 instead, and let it arrive in its turn.
 - If the answer reveals something new they'll need, append it as a new item and keep answering the question.
-- When they signal they're done with the item ("got it", "ok", "next", or by making the decision), mark it `[x]`, record the outcome under `## Resolved`, dispatch any work it calls for and log it under `## Work`, and deliver the next item in the same reply.
+- When they signal they're done with the item ("got it", "ok", "next", or by making the decision), mark it `[x]`, record the outcome under `## Resolved` with their words as they typed them (and, when that is only a letter, the option line it picked), dispatch any work it calls for and log it under `## Work`, and deliver the next item in the same reply — after a DECIDE, starting with its echo line.
 
 **If they complain about the pace, fix the waiting, not the format.** "Are you working on it now?", "ask me everything first", "ask me all at once, I need to go" mean: stop doing work in the foreground and get to the next question. Hand anything you were doing to a background agent. Stop, and deliver the next item alone. Don't batch the remaining items into one message and don't close the list unless they plainly ask for one message ("put them all in one message") or to leave the mode.
 
@@ -182,6 +197,7 @@ When every item is `[x]` or `[~]`, bring back the deferred ones. When those are 
 
 1. Set `Status: complete` in the file.
 2. Give a short close: what was decided, and anything they still need to do. This is the one place a list is allowed in a reply — these are their own outcomes, not new information. Skip it if the list was all KNOW items with nothing decided or left to do.
+   Say each decision as what will happen. Write "you chose" or "you decided" only beside a quote of what they typed, from `## Resolved` — with the option line, when they typed a letter. For a call you made yourself, write "I went with".
    Include where the dispatched work stands: what's already done (with its link or evidence) and what's still running.
 3. Say in one line that you need nothing more from them and what's left, e.g. `That's everything I need from you. Two fixes are done, one is still running, and I'll do the console change now.` If there's no work, say you're back to the main flow, e.g. `That's the list done — back to the plan.`
 4. **Finish everything under `## Work`.** Do the `queued — main` items yourself and dispatch anything still `queued after`. Wait for the running agents. Check each result before you count it done: read the diff, open the PR, or read the remote change back. Don't come back with a question you could have put on the list. If one thing gets stuck, finish the rest and report it at the end.

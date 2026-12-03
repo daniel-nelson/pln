@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.141.0 — 2026-12-03
+
+### Changed
+
+- **A question raised in finish-ship no longer stops the hand-off to `/pln-pr`.** Observed on a real run: every condition for the hand-off was met, and the agent then added a new open question to the plan, about cleaning up test data in a vendor's demo account. It asked that question at the end of a forty-line wrap-up and ended the turn, so no PR was opened. The rule that let a saved, unanswered question end the turn is gone. The deferred-item questions already hold the hand-off back until they are answered, so the rule only ever let through questions raised after the hand-off was due. Such a question is now filed as a follow-up and reaches the user at `/pln-pr`'s close, after the PR is open.
+- **Steps only the user can take come as one numbered list at the end.** These are merging, an infrastructure apply, a deploy, a config value, a seat or a consent. They are recorded once, under `## Your steps` in the plan and under their own heading in the PR body. No message lists them while the run still has work of its own. The closing message that ends the run lists them all, numbered in the order they are done, each saying what must be true first. Anything the agent can check itself, including through the host's browser tools, it checks rather than sending the user to look. In the same run, the user had been handed steps for PRs that did not exist yet.
+
 ## 1.140.0 — 2026-12-02
 
 ### Changed

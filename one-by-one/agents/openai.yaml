@@ -1,0 +1,5 @@
+# Codex: run one-by-one only when the user types $one-by-one, never on the
+# model's own judgment. Claude Code gets the same from the
+# disable-model-invocation flag in SKILL.md.
+policy:
+  allow_implicit_invocation: false

@@ -1,6 +1,7 @@
 ---
 name: one-by-one
 description: Deliver information to the user one item at a time, in plain language. Invoke as `/one-by-one` (Claude Code) or `$one-by-one` (Codex).
+disable-model-invocation: true
 ---
 
 # one-by-one — not built yet

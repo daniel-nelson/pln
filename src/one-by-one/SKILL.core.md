@@ -1,6 +1,9 @@
 ---
 name: one-by-one
-description: "Deliver information to the user one item at a time, in plain language, backed by a durable list file so nothing is forgotten across a long conversation. As each answer comes in, hands the work it calls for to a background sub-agent and goes straight on to the next item, so the work finishes in parallel with the user reviewing the rest and they are never kept waiting. Engage ONLY when the user explicitly types `{{ONE_BY_ONE_CMD}}` — do not auto-engage based on phrases like \"that's too much information\" or \"slow down\"; those just call for a shorter, plainer reply, not this mode. Lasts only as long as its list: when the last item is done it hands back to whatever work was underway (a pln interview, a PR, a deploy) and switches itself off, leaving the rest of the session unaffected. The user can also end it early with `{{ONE_BY_ONE_CMD}} off` (or `stop`/`done`/`finished`), or by saying so in plain words."
+description: "Deliver information to the user one item at a time, in plain language, backed by a durable list file so nothing is forgotten across a long conversation. Engage ONLY when the user explicitly types `{{ONE_BY_ONE_CMD}}` — do not auto-engage based on phrases like \"that's too much information\" or \"slow down\"; those just call for a shorter, plainer reply, not this mode. Lasts only as long as its list, then hands back to the work that was underway. `{{ONE_BY_ONE_CMD}} off` ends it early."
+<!-- pln:only claude -->
+disable-model-invocation: true
+<!-- pln:endonly -->
 ---
 
 # one-by-one

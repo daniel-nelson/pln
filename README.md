@@ -44,6 +44,7 @@ Then run `./setup` in the directory it installed to. `npx skills` copies files; 
 - `pln-pr` (symlinked from `pln/pln-pr/`) for reviewing a branch and opening a pull request
 - `pln-simplify` (symlinked from `pln/pln-simplify/`) for recurring concept and ownership simplification
 - `pln-update` (symlinked from `pln/pln-update/`) for updating pln
+- `one-by-one` (symlinked from `pln/one-by-one/`) for taking a long reply one item at a time
 
 `./setup` also builds the skill files for the host it was installed under, working the host out from the install path. Claude Code and Codex drive agents differently, so each build carries only its own host's mechanics rather than a page of "if you are on the other host, ignore this". That is the one reason the clone alone isn't enough: without `./setup` the skill files are placeholders that say so. If you cloned somewhere the path doesn't name a host, run `PLN_HOST=codex ./setup` (or `PLN_HOST=claude ./setup`).
 
@@ -59,6 +60,7 @@ Claude Code invokes a skill as a slash command; Codex has no slash commands and 
 | `pln-pr` | `/pln-pr` or "put up a PR" | `$pln-pr` or "put up a PR" | Review the current branch with a fresh-context review army, fix findings under one durable ledger, verify once, and open the pull request |
 | `pln-simplify` | `/pln-simplify` or a deliberate codebase-simplification request | `$pln-simplify` or a deliberate codebase-simplification request | Map concepts and owners, adopt bounded consolidation or retirement, verify an unpublished exact candidate, and record the successful assessment |
 | `pln-update` | `/pln-update` | `$pln-update` | Update pln to the latest version (pln also offers this automatically when a new release appears) |
+| `one-by-one` | `/one-by-one` | `$one-by-one` | Take what the agent was about to tell you one item at a time, in plain language, from a list file that survives a long conversation; work your answers call for runs in the background while you go on. `/one-by-one off` (`$one-by-one off`) ends it early |
 
 ## How it works
 
@@ -174,11 +176,15 @@ pln never edits your global instructions or anything else outside its own instal
 
 ```bash
 # Claude Code
-rm -rf ~/.claude/skills/pln && rm -f ~/.claude/skills/pln-update ~/.claude/skills/pln-pr
+case "$(readlink ~/.claude/skills/one-by-one)" in */pln/one-by-one/) rm -f ~/.claude/skills/one-by-one ;; esac
+rm -rf ~/.claude/skills/pln && rm -f ~/.claude/skills/pln-update ~/.claude/skills/pln-pr ~/.claude/skills/pln-simplify
 
 # Codex
-rm -rf ~/.agents/skills/pln && rm -f ~/.agents/skills/pln-update ~/.agents/skills/pln-pr
+case "$(readlink ~/.agents/skills/one-by-one)" in */pln/one-by-one/) rm -f ~/.agents/skills/one-by-one ;; esac
+rm -rf ~/.agents/skills/pln && rm -f ~/.agents/skills/pln-update ~/.agents/skills/pln-pr ~/.agents/skills/pln-simplify
 ```
+
+The `case` line removes `one-by-one` only when it is pln's link, so a `one-by-one` you installed yourself stays.
 
 To also remove update-check state: `rm -rf ~/.pln`.
 

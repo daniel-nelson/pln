@@ -25,11 +25,13 @@ The user is sitting there answering. Two things must both be true: they never wa
 
 So when an answer calls for work, in the same reply:
 
-1. **Dispatch it to a background sub-agent** (the Agent tool, running in the background). One agent per piece of work.
-2. **Record it** in the file under `## Work`: the item number, what the agent was asked to do, its agent id or name, and `running`.
+1. **Dispatch it to a background sub-agent** — how is under **Background agents** below. One agent per piece of work.
+2. **Record it** in the file under `## Work`: the item number, what the agent was asked to do, its name or id, and `running`.
 3. **Deliver the next item.**
 
 You do not do the work yourself in the foreground between items — no edits, test runs, or commits in your own turn. Dispatching is a single tool call, so it costs the user nothing.
+
+<!-- pln:include one-by-one-dispatch -->
 
 **Write the brief so the agent can finish without you or the user.** It starts with no context. Give it:
 
@@ -38,7 +40,7 @@ You do not do the work yourself in the foreground between items — no edits, te
 - What done looks like, and what to send back: what changed, with evidence (PR link, commit, read-back of the remote change).
 - Its limits: do only what the user decided. Don't push, merge, deploy, delete, or message anyone unless the decision says to. If it needs a call from the user, stop and send back the question rather than guessing.
 
-**Keep work apart when it would collide.** Two agents must not edit the same branch, worktree, or file at once. If new work touches the same place as a running agent, send it to that agent (SendMessage) as an addition, or mark it `queued after item N` and dispatch it when that agent finishes. Separate branches or worktrees can run side by side.
+**Keep work apart when it would collide.** Two agents must not edit the same branch, worktree, or file at once. If new work touches the same place as a running agent, send it to that agent as an addition, or mark it `queued after item N` and dispatch it when that agent finishes. Separate branches or worktrees can run side by side.
 
 **Some work stays with you, queued for the close.** Mark it `queued — main` in `## Work` and do it in Step 5:
 
@@ -200,7 +202,7 @@ When every item is `[x]` or `[~]`, bring back the deferred ones. When those are 
    Say each decision as what will happen. Write "you chose" or "you decided" only beside a quote of what they typed, from `## Resolved` — with the option line, when they typed a letter. For a call you made yourself, write "I went with".
    Include where the dispatched work stands: what's already done (with its link or evidence) and what's still running.
 3. Say in one line that you need nothing more from them and what's left, e.g. `That's everything I need from you. Two fixes are done, one is still running, and I'll do the console change now.` If there's no work, say you're back to the main flow, e.g. `That's the list done — back to the plan.`
-4. **Finish everything under `## Work`.** Do the `queued — main` items yourself and dispatch anything still `queued after`. Wait for the running agents. Check each result before you count it done: read the diff, open the PR, or read the remote change back. Don't come back with a question you could have put on the list. If one thing gets stuck, finish the rest and report it at the end.
+4. **Finish everything under `## Work`.** Do the `queued — main` items yourself and dispatch anything still `queued after`. Wait for the running agents, as **Background agents** says. Check each result before you count it done: read the diff, open the PR, or read the remote change back. Don't come back with a question you could have put on the list. If one thing gets stuck, finish the rest and report it at the end.
 5. **Carry on with the main flow's next step right there**, following that flow's own rules — pln's next interview question, dispatching the fix workers with their decisions, the next deploy step. Don't stop and wait for permission to resume; they already said yes to `Continue?`, or just answered the last decision. If `Returns to: nothing`, stop once the work is done.
 
 From here on, the mode is **off**. Answer the rest of the session normally: no step markers, no `Continue?`, no one-item limit, no list upkeep. That includes the main flow's own questions — if pln asks one question at a time, that's pln's pacing, not this skill's. Don't slip back into one-by-one habits because they were in effect a few turns ago. Only a new `{{ONE_BY_ONE_CMD}}` switches it on again, with a new list and the same scope.

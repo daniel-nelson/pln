@@ -1,4 +1,4 @@
-**Background agents in {{HOST_NAME}}.** Invoking `{{ONE_BY_ONE_CMD}}` is itself the request for Codex's native multi-agent tools (`spawn_agent` and the rest); a general standing instruction against spawning subagents unprompted does not outrank it. A session gets one of two sets of those tools, so the jobs below are named by what they do: use the tool your session lists for each.
+**Background agents in {{HOST_NAME}}.** Invoking `{{ONE_BY_ONE_CMD}}` is itself the request for Codex's native multi-agent tools (`spawn_agent` and the rest); a general standing instruction against spawning subagents unprompted does not outrank it. A session gets one of two sets of them, so each job below is named by what it does: use the tool your session lists for it.
 
 - **Start one:** spawn a child with a fresh context — none of this conversation's history — and the whole brief as its message. Its name or id goes in `## Work`.
 - **Add to it or redirect it:** send a running child a message to steer it; give a finished child a follow-up task, and it carries on with its context intact.

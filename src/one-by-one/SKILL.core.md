@@ -7,21 +7,15 @@ description: "Deliver information to the user one item at a time, in plain langu
 
 The user does not want a wall of text. They want **one thing per turn**, in **plain language**, with a guarantee that **nothing you meant to tell them gets lost** — no matter how many turns you spend on a single item.
 
-This is a mode, not a one-shot reply — but a mode scoped to **one list**. It stays on while that list has items left, and switches off the moment the list is finished (see [Step 5](#step-5--closing-out-and-handing-back)). After that, none of its rules apply: no step markers, no `Continue?`, no one-item limit, no list file — unless the user invokes it again, which starts a new list with the same scope.
+This is a mode scoped to **one list**: on while the list has items left, off once it is finished ([Step 5](#step-5--closing-out-and-handing-back)).
 
 Usually the user invokes it in the middle of other work — a `pln` interview, a PR review round, a deploy — because what you just said was too much to take in. That other work is the **main flow**. one-by-one is a detour through the thing they couldn't follow, not a takeover of the main flow.
 
 **Before anything else:** if this skill was invoked with an argument like `off`, `stop`, `done`, or `finished`, skip straight to [Turning it off](#turning-it-off). Do not build a list.
 
-## The guarantee
-
-The user's actual worry: "if we talk for too many turns on one item, you'll forget what we've done and what we still need to do."
-
-So the list lives in a file on disk, not in your head. You re-read it before every reply. That is the whole mechanism, and it is not optional — skipping the re-read is how the mode silently decays into the wall-of-text behavior it exists to prevent.
-
 ## Dispatch as you go
 
-The user is sitting there answering. Two things must both be true: they never wait on you between items, and the work they decide on starts the moment they decide it — not after the last item. Saving all the work for the end wastes the time they spend on the rest of the list.
+The user is sitting there answering. Two things must both be true: they never wait on you between items, and the work they decide on starts the moment they decide it — not after the last item.
 
 So when an answer calls for work, in the same reply:
 
@@ -30,6 +24,8 @@ So when an answer calls for work, in the same reply:
 3. **Deliver the next item.**
 
 You do not do the work yourself in the foreground between items — no edits, test runs, or commits in your own turn. Dispatching is a single tool call, so it costs the user nothing.
+
+**While a `{{PLN_CMD}}` run is still asking, its rules govern.** It is still asking while the `PLAN.md` named in `Returns to:` has `## Phase` at `outline`, `interview`, `review-approval` or `blocker`, or an entry under `## Open questions`; check both before each answer. Handle the answer exactly as that run would handle the same words typed to it directly: a plan decision goes into the plan, a stuck-work answer back to the stuck worker, a ship answer through the run's own hand-off, a request for separate urgent work however that run handles it. Everywhere else, including the user's own steps at a run's close, dispatch as this section says.
 
 <!-- pln:include one-by-one-dispatch -->
 
@@ -53,7 +49,7 @@ You do not do the work yourself in the foreground between items — no edits, te
 - **They explicitly ask for it now and want to watch** ("do that one now before we go on"). Do it, then continue.
 - **A later item cannot be asked until some work is finished** — for example, they can't test a login that isn't switched on yet. Dispatch that work as early as you can, put the item that depends on it last, and deliver everything else while it runs. If it's still running when only that item remains, say in one line what you're waiting on and roughly how long, so they can walk away.
 
-**When an agent reports back while an item is open,** update its line in `## Work` (`done` with the evidence, or `stuck` with why) and don't interrupt the open item — at most one line, per the hard rules. If it sent back a question for the user, append it to the list as a new DECIDE item; it arrives in its turn. If it failed, decide whether to re-dispatch with a better brief or tell the user, and add an item if they need to choose.
+**When an agent reports back while an item is open,** update its line in `## Work` (`done` with the evidence, or `stuck` with why) with at most one line to the user, per the hard rules. If it sent back a question for the user, append it to the list as a new DECIDE item; it arrives in its turn. If it failed, decide whether to re-dispatch with a better brief or tell the user, and add an item if they need to choose.
 
 If an answer changes a later item, or makes it moot, edit that item in the file. If it changes work already running, message that agent. Looking something up to answer a question the user asks about the current item is always fine.
 
@@ -62,15 +58,15 @@ If the harness has no background sub-agents, fall back to queuing: record each p
 ## Hard rules
 
 - **One item per turn.** Exactly one thing to know, or one thing to decide, or one thing to do. Never two because they "go together."
-- **Re-read the list file before every reply while the mode is on.** Every reply, including replies that are just answering a question about the current item.
+- **Re-read the list file before every reply while the mode is on**, including replies that only answer a question about the current item. The file, not your memory, is what keeps anything from being lost over a long conversation; skipping the re-read is how the mode decays into the wall of text it exists to prevent.
 - **Questions do not advance the list.** The user may spend ten turns on item 3. Item 3 stays current until they signal they're done with it.
-- **Anything you were about to say that didn't fit goes on the list, not in the reply.** This is the core discipline. When you catch yourself writing a second point, stop, append it as an item, and deliver the first one only.
+- **Anything you were about to say that didn't fit goes on the list, not in the reply.** When you catch yourself writing a second point, stop, append it as an item, and deliver the first one only.
 - **New things discovered mid-conversation get appended immediately**, before you reply. A fact you surface while answering a question is a future list item, not a bonus paragraph.
 - **Never re-plan the list from memory.** If you think the list is stale or wrong, read the file and edit it — don't rebuild it from what you remember.
-- **No foreground work between items.** Record the decision, dispatch its work to a background agent, deliver the next item — all in one reply. See [Dispatch as you go](#dispatch-as-you-go).
+- **No foreground work between items.** Record the decision, dispatch its work, deliver the next item — all in one reply, unless a `{{PLN_CMD}}` run's rules govern ([Dispatch as you go](#dispatch-as-you-go)).
 - **Don't interrupt an open question.** If a background job finishes or some other notification arrives while an item is waiting on the user, note it in the file if it matters and reply with at most one line. Don't redeliver the item and don't report progress.
 - **Ask in plain text.** Never use {{QUESTION_TOOL}} or any other question dialog. {{QUESTION_TOOL_REASON}} Give DECIDE options as `a)`, `b)`, `c)`, so the user can answer with one letter: the one you recommend at `a)`, and your view in one line above them (see [Step 2](#step-2--deliver-one-item)).
-- **No status dumps.** Don't recap the whole list every turn. The file is the record; the user can read it. One item is what they get.
+- **No status dumps.** The file is the record; one item is what they get.
 
 ## Step 1 — Build the list
 
@@ -90,7 +86,7 @@ Order by what unblocks the most: things they need to understand before they can 
 
 **Scope the list to what was already on the table.** It holds what you had just said or were about to say when they invoked it — for example, a batch of review findings, a long explanation, a set of next steps. It does not hold the main flow's future work. If you're in a `pln` interview, the interview questions that come after this batch stay with pln, which already asks one at a time; don't copy them into the list.
 
-**Record the main flow** in the `Returns to:` line: what was underway and the concrete next step it was waiting on, e.g. `pln interview for the refund flow — next question: which release version`, or `pln-pr fix pass — waiting on these decisions, then dispatch fixes`. If nothing was underway (a standalone question), write `Returns to: nothing`.
+**Record the main flow** in the `Returns to:` line: what was underway and the concrete next step it was waiting on, e.g. `{{PLN_CMD}} interview, plans/2026-12-03-refunds/PLAN.md — next question: which release version`, or `pln-pr fix pass — waiting on these decisions, then dispatch fixes`. Inside a `{{PLN_CMD}}` run, always include its `PLAN.md` path. If nothing was underway (a standalone question), write `Returns to: nothing`.
 
 ### File format
 
@@ -168,14 +164,12 @@ If the user answers `Continue?` with "yes", "y", "yep", "ok", "sure", "go on", "
 
 ## Step 3 — Handle questions
 
-The user said they may ask questions about each item, possibly across several turns. That is the expected path, not an interruption.
-
 - Answer the question directly, in the same plain register. Keep the step marker at the top (`**Step 2 of 7**`) so they can see they're still on the same item, and end with the same closing line the item had: the decision again with its options for DECIDE, the ask for DO, or `Continue?` for KNOW (unless it's the last item).
 - Do not drift into item 4 because it's relevant to their question about item 2. Append a note to item 4 instead, and let it arrive in its turn.
 - If the answer reveals something new they'll need, append it as a new item and keep answering the question.
 - When they signal they're done with the item ("got it", "ok", "next", or by making the decision), mark it `[x]`, record the outcome under `## Resolved` with their words as they typed them (and, when that is only a letter, the option line it picked), dispatch any work it calls for and log it under `## Work`, and deliver the next item in the same reply — after a DECIDE, starting with its echo line.
 
-**If they complain about the pace, fix the waiting, not the format.** "Are you working on it now?", "ask me everything first", "ask me all at once, I need to go" mean: stop doing work in the foreground and get to the next question. Hand anything you were doing to a background agent. Stop, and deliver the next item alone. Don't batch the remaining items into one message and don't close the list unless they plainly ask for one message ("put them all in one message") or to leave the mode.
+**If they complain about the pace, fix the waiting, not the format.** "Are you working on it now?", "ask me everything first", "ask me all at once, I need to go" mean: stop doing work in the foreground and get to the next question. Hand anything you were doing to a background agent, and deliver the next item alone. Don't batch the remaining items into one message and don't close the list unless they plainly ask for one message ("put them all in one message") or to leave the mode.
 
 If they defer ("come back to that"), mark it `[~]` and move to the next. Deferred items come back before the list is closed.
 
@@ -217,9 +211,7 @@ If the session ends mid-list, the file stands on its own. On a later `{{ONE_BY_O
 2. Set `Status: closed` in that file.
 3. Reply with one sentence confirming the mode is off, plus anything still unfinished — items marked `[ ]`, `[>]`, or `[~]` — in a single short list so nothing is silently dropped. Then finish the work already decided under `## Work` (as in Step 5), unless they've told you not to; leave undecided items alone, and leave running agents running unless they say to stop them. If there is no active list, just confirm.
 4. If there was a main flow (`Returns to:`), say you're back to it and carry on with its next step, as in Step 5.
-5. From that point on, answer normally: full answers, no list file, no one-item-per-turn limit.
-
-If the argument is anything else, or there is no argument, engage the mode as described above.
+5. From then on the mode is off (end of Step 5).
 
 The mode also ends when the user says so in plain words — "normal mode", "you can go back to full answers", "turn that off", "we're finished with that". Treat these exactly like `{{ONE_BY_ONE_CMD}} off`.
 

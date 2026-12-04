@@ -345,6 +345,8 @@ targets="$("$BIN" --list)"
 [ -n "$targets" ] || fail "the real sources declare no targets"
 printf '%s\n' "$targets" | grep -qxF 'pln-simplify/SKILL.md' \
   || fail 'the real target list omits pln-simplify/SKILL.md'
+printf '%s\n' "$targets" | grep -qxF 'one-by-one/SKILL.md' \
+  || fail 'the real target list omits one-by-one/SKILL.md'
 
 while IFS= read -r t; do
   for f in "$real_c/$t" "$real_x/$t"; do
@@ -748,7 +750,11 @@ for host_build in "claude:$real_c" "codex:$real_x"; do
   spec_check "$out/SKILL.md" pln "the $host /pln router"
   spec_check "$out/pln-pr/SKILL.md" pln-pr "the $host /pln-pr router"
   spec_check "$out/pln-simplify/SKILL.md" pln-simplify "the $host /pln-simplify router"
+  spec_check "$out/one-by-one/SKILL.md" one-by-one "the $host one-by-one skill"
 done
+# A vendored install (`npx skills add`) lands the tracked placeholder rather
+# than a build, so its frontmatter is what a validator there reads.
+spec_check "$REPO_DIR/one-by-one/SKILL.md" one-by-one "the tracked one-by-one placeholder"
 # /pln-update is tracked rather than generated, and ships to users all the same.
 spec_check "$REPO_DIR/pln-update/SKILL.md" pln-update "the tracked /pln-update skill"
 
@@ -1920,6 +1926,96 @@ has "$real_c/SKILL.md" 'Trigger explicitly via `/pln <task>`' \
   "the claude router description does not name its own explicit invocation"
 has "$real_x/SKILL.md" 'Trigger explicitly via `$pln <task>`' \
   "the codex router description does not name its own explicit invocation"
+
+# ─── one-by-one ───────────────────────────────────────────────────────────────
+# one-by-one ships beside pln and is built per host like the routers, so the
+# host-seam properties above hold for it too. The leak lists above are pln's;
+# these add the tools one-by-one itself names.
+obo_c="$real_c/one-by-one/SKILL.md"
+obo_x="$real_x/one-by-one/SKILL.md"
+
+# It starts only when the user types it. Claude Code enforces that with a
+# frontmatter flag, which is Claude Code's field and not the spec's; Codex
+# enforces it with agents/openai.yaml, a tracked static file beside the build.
+fm_of "$obo_c" | grep -qxF 'disable-model-invocation: true' \
+  || fail "the claude one-by-one frontmatter lacks disable-model-invocation: true"
+fm_of "$obo_x" | grep -q '^disable-model-invocation:' \
+  && fail "the codex one-by-one frontmatter carries Claude Code's disable-model-invocation"
+fm_of "$REPO_DIR/one-by-one/SKILL.md" | grep -qxF 'disable-model-invocation: true' \
+  || fail "the tracked one-by-one placeholder lacks disable-model-invocation: true"
+obo_yaml="$REPO_DIR/one-by-one/agents/openai.yaml"
+git -C "$REPO_DIR" ls-files --error-unmatch -- one-by-one/agents/openai.yaml >/dev/null 2>&1 \
+  || fail "one-by-one/agents/openai.yaml is not tracked; Codex would invoke one-by-one implicitly"
+awk '/^policy:/ { p = 1; next } /^[^[:space:]#]/ { p = 0 }
+     p && /^[[:space:]]+allow_implicit_invocation:[[:space:]]*false[[:space:]]*$/ { ok = 1 }
+     END { exit !ok }' "$obo_yaml" \
+  || fail "$obo_yaml does not set policy.allow_implicit_invocation: false"
+
+# Each build names its own host's dispatch and question tools and none of the
+# other's. Claude's `Agent` is matched in backticks: "agent" is ordinary prose.
+for term in '`Agent`' SendMessage TaskStop AskUserQuestion 'Claude in Chrome' 'Claude Code'; do
+  hasnt "$obo_x" "$term" "'$term' leaked into the codex one-by-one build"
+done
+for term in spawn_agent wait_agent request_user_input Codex; do
+  hasnt "$obo_c" "$term" "'$term' leaked into the claude one-by-one build"
+done
+has "$obo_c" '`Agent`' "the claude one-by-one build does not say how to start a background agent"
+has "$obo_c" 'SendMessage' "the claude one-by-one build does not say how to steer or resume an agent"
+has "$obo_c" 'Never use the `AskUserQuestion` tool' "the claude one-by-one build lost its question-tool ban"
+has "$obo_x" 'spawn_agent' "the codex one-by-one build does not say how to start a child"
+has "$obo_x" 'Free a finished child' "the codex one-by-one build does not say how to free a finished child's slot"
+has "$obo_x" 'Never use the `request_user_input`' "the codex one-by-one build lost its question-tool ban"
+
+# Each build invokes itself, and pln, with its own host's spelling.
+has "$obo_c" '`/one-by-one off`' "the claude one-by-one build does not use Claude Code's slash spelling"
+has "$obo_x" '`$one-by-one off`' "the codex one-by-one build does not use Codex's \$ spelling"
+for term in '`$one-by-one' '`$pln'; do
+  hasnt "$obo_c" "$term" "the claude one-by-one build carries Codex's spelling $term"
+done
+for term in '`/one-by-one' '`/pln'; do
+  hasnt "$obo_x" "$term" "the codex one-by-one build carries Claude Code's spelling $term"
+done
+
+# pln's closing list of the user's own steps offers one-by-one, in the command
+# the user's host accepts.
+for f in "$real_c/phases/pln/finish-ship.md" "$real_c/phases/pln-pr/ship-watch.md"; do
+  has "$f" 'To take these one at a time, type `/one-by-one`.' "$f does not offer /one-by-one under the user's steps"
+done
+for f in "$real_x/phases/pln/finish-ship.md" "$real_x/phases/pln-pr/ship-watch.md"; do
+  has "$f" 'To take these one at a time, type `$one-by-one`.' "$f does not offer \$one-by-one under the user's steps"
+done
+
+# Lists live under pln's state dir, never the maintainer's old ~/.one-by-one.
+for f in "$obo_c" "$obo_x"; do
+  hasnt "$f" '.one-by-one/' "$f still names a ~/.one-by-one list path"
+  has "$f" '${PLN_STATE_DIR:-$HOME/.pln}/one-by-one/' "$f does not keep its lists under pln's state dir"
+done
+
+# Size. Claude Code re-injects an invoked skill after a compaction truncated to
+# its first 5,000 tokens (see the compaction section above). one-by-one carries
+# no recovery line and no `## End of router` marker — it took its own question
+# rules instead of pln's Style include partly to stay short enough not to need
+# them — so the whole file must fit, or a long session loses its tail, which is
+# "Turning it off". 22500 bytes is that window at this corpus's measured ~4.5
+# bytes per token, with no margin: the claude build is ~22,100 bytes. 4.5 is the
+# corpus average, not this file's measured ratio, so treat a build near the
+# ceiling as at risk and trim it rather than move the number.
+#
+# The window is Claude Code's. No per-skill re-injection cap is documented for
+# Codex, and this repository records none, so the codex build — longer by its
+# slot and commit rules, and ~23,400 bytes, past the Claude figure — is held to
+# a discipline ceiling of 24000 bytes instead: growth there costs an argument.
+# If Codex is ever found to truncate a skill after compacting, its ceiling
+# becomes 22500 too.
+for obo in "claude:$obo_c:22500" "codex:$obo_x:24000"; do
+  host="${obo%%:*}"; rest="${obo#*:}"
+  f="${rest%:*}"; ceiling="${rest##*:}"
+  bytes="$(LC_ALL=C wc -c < "$f")"
+  bytes="${bytes//[[:space:]]/}"
+  [ "$bytes" -le "$ceiling" ] \
+    || fail "the $host one-by-one build is $bytes bytes; its ceiling is $ceiling (about $(( ceiling * 2 / 9 )) tokens at ~4.5 bytes per token)"
+  echo "one-by-one size: $host $bytes bytes (ceiling $ceiling, about $(( ceiling * 2 / 9 )) tokens)"
+done
 
 # ─── the project to-do list, and where its format is allowed to land ──────────
 # One shared fragment, and its reach is a decision rather than an accident. The

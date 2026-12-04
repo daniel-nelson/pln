@@ -55,6 +55,7 @@ echo "  /pln        — two-phase planning, then dependency-aware implementation
 echo "  /pln-pr     — review the current branch and open a pull request, the pln way"
 echo "  /pln-simplify — map and safely simplify a codebase"
 echo "  /pln-update — update pln to the latest version"
+echo "  /one-by-one — take a long reply one item at a time, in plain language"
 echo ""
 case "$HOST" in
   codex) echo "Built for Codex. Restart Codex to pick up the new skills." ;;

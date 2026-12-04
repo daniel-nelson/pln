@@ -53,12 +53,13 @@ BASE_PATH="/usr/bin:/bin"
 # tests/generate.sh's job, not this branch's), and pln-peer faked so each
 # scenario below can dictate its exit code and STATUS directly.
 SKILL="$WORK/skill"
-mkdir -p "$SKILL/bin" "$SKILL/pln-simplify"
+mkdir -p "$SKILL/bin" "$SKILL/pln-simplify" "$SKILL/one-by-one"
 cp "$REPO_DIR/setup" "$SKILL/setup"
 cp "$REPO_DIR/bin/pln-host" "$SKILL/bin/pln-host"
 cp "$REPO_DIR/bin/pln-config" "$SKILL/bin/pln-config"
 chmod +x "$SKILL/setup" "$SKILL/bin/pln-host" "$SKILL/bin/pln-config"
 printf '%s\n' '---' 'name: pln-simplify' '---' > "$SKILL/pln-simplify/SKILL.md"
+printf '%s\n' '---' 'name: one-by-one' '---' > "$SKILL/one-by-one/SKILL.md"
 
 cat > "$SKILL/bin/pln-generate" <<'FAKE_GENERATE'
 #!/usr/bin/env bash
@@ -126,6 +127,10 @@ echo "$OUT" | grep -q 'linked /pln-simplify' \
   || fail "setup did not link the generated simplification skill — output:\n$OUT"
 echo "$OUT" | grep -q '/pln-simplify — map and safely simplify a codebase' \
   || fail "setup did not advertise pln-simplify — output:\n$OUT"
+echo "$OUT" | grep -q 'linked /one-by-one' \
+  || fail "setup did not link one-by-one — output:\n$OUT"
+echo "$OUT" | grep -q '/one-by-one — take a long reply one item at a time' \
+  || fail "setup did not advertise one-by-one — output:\n$OUT"
 echo "$OUT" | grep -q 'Peer egress policy:' \
   || fail "a usable peer did not surface the egress policy — output:\n$OUT"
 echo "$OUT" | grep -qF "$SKILL/bin/pln-config\" set peer_egress consent" \

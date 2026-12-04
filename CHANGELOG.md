@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.142.0 — 2026-12-03
+
+### Added
+
+- **one-by-one now ships with pln.** It takes what the agent was about to tell you one item at a time, in plain language, from a list file that survives a long conversation. When an answer calls for work, that work starts in the background and the next item comes straight away, so you are not kept waiting. `./setup` and `/pln-update` link it beside the other skills on both hosts, and it is built per host like they are: Claude Code starts and steers its background agents with `Agent` and `SendMessage`; Codex uses its own multi-agent tools. On Codex the children cannot commit, so the agent you are talking to commits their files, pushes, and opens or updates the PR the decision called for when it records their result.
+- **It starts only when you type it**: `/one-by-one` in Claude Code, `$one-by-one` in Codex. Claude Code enforces that with `disable-model-invocation: true`, which also keeps its description out of every session's context; Codex enforces it with `one-by-one/agents/openai.yaml`. Saying "slow down" or "that's too much" gets a shorter, plainer reply, not this mode. `/one-by-one off` (`$one-by-one off`) ends it early, and it switches itself off when its list is finished.
+- **It asks decisions the way pln does.** The recommended option is `a)`, with a one-line view above the options, and each answer is echoed in one line before the next item. An item that only tells you something has no options and still ends on `Continue?`.
+- **It does not override a `/pln` run that is still asking you questions.** While that run's plan is at its outline, interview, plan approval or a stuck-work question, or has an open question, an answer given inside one-by-one is handled exactly as the run would handle it typed directly. Everywhere else, including your own steps at the end of a run, the work starts at once as above.
+- **pln's closing list of your own steps offers it.** Directly below the numbered list goes one line: "To take these one at a time, type `/one-by-one`." (`$one-by-one` in Codex). A `DECIDE:` that closes the message still comes last.
+
+### Changed
+
+- **Lists live under pln's state directory**, `${PLN_STATE_DIR:-$HOME/.pln}/one-by-one/`, with a `latest.md` pointing at the current one. If you used a standalone one-by-one, lists under `~/.one-by-one/` are left where they are and not moved.
+- **An existing one-by-one of your own wins.** `setup` skips a skill name that already exists, as it does for every skill, so to use pln's copy delete your own (`~/.claude/skills/one-by-one`, `~/.agents/skills/one-by-one`) and rerun `setup` in each pln clone. The README's uninstall commands remove `one-by-one` only when it is pln's link, and now remove `pln-simplify` too.
+
 ## 1.141.0 — 2026-12-03
 
 ### Changed

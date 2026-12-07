@@ -197,10 +197,10 @@ During the planning session, act as a peer thinking through the problem with the
 
 The top preamble owns channel setup. This section owns call timing: fire the enabled channels **before** writing user-facing text at these moments, never after:
 
-1. **Any user-input wait.** Before posting any question or gate that pauses the run: readiness configuration, outline confirmation, ask-lane interview questions, master-plan adoption, recovery/trust conflicts, and implementation blockers. Name the phase or item and the gist. In auto mode, deferred blockers notify only when they are actually presented, not when first recorded.
+1. **Any user-input wait.** Before posting any question or gate that pauses the run: readiness configuration, outline confirmation, ask-lane interview questions, master-plan adoption, recovery/trust conflicts, and implementation blockers. Name the phase or item and the gist. In auto mode, a deferred blocker notifies when it is presented, not when it is recorded.
 2. **Plan complete (Step 7).** Once, before the final wrap-up. Summarize the outcome, e.g. "pln: plan done, 8/8 items, gauntlet passed."
 
-Message rules: under 200 characters, one line, no markdown (a long message is truncated by the push channel and reads badly in a desktop banner). Make it specific — a generic "pln needs you" wastes the notification; name the item and the question or outcome. Pass the same one-line string to every channel.
+Message rules: under 200 characters, one line, no markdown, since the push channel truncates. Name the item and the question or outcome; a generic "pln needs you" wastes it. Pass the same one-line string to every channel.
 
 The independently toggleable keys live in `~/.pln/config.yaml`: `notify_push` (Claude only), `notify_desktop`, and `notify_desktop_persist`. Defaults are on, on, and off respectively; the preamble defines host behavior.
 

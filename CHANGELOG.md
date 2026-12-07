@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.143.0 — 2026-12-07
+
+### Added
+
+- **Steps you take after a merge are now to-do items, and pln asks about them until you say they are done.** Observed: a run closed with "deploy to stage, then run this command in the stage console; then the same in production". The steps lived only in that closing message, the PR body and a `waits_on` note. Nothing would have said so if one had been missed. Now every step but the merge itself is filed as a required deployment step, tied to its PR (`pln-todo add --kind deploy-step --pr <URL>`). This happens at the close that knows the PR's URL, and the closing list adds "Tell me as you finish each one, and I'll check it off."
+- **pln asks about those steps first, once their PR has merged.** At the start of every `/pln` and `/pln-pr` invocation, the readiness sweep runs `pln-todo deploy-steps`. That command asks `gh` once per PR whether it has merged. If any step's PR has merged, pln sends its notifications, lists the open steps under each PR and asks which are done, before any other question. It stops at the same point where it asks who wrote a document. A step you say is done is archived in that turn, with your words as the evidence. pln stays silent about a step whose PR is still open, was closed without merging, or whose state it can't read (no `gh`).
+- **They have their own section of the to-do list**, `## Required deployment steps`, above `## Urgent`. Each line ends with its PR's URL. No run can claim one, and `list` reports `DEPLOY_STEPS_OPEN=`.
+
+### Changed
+
+- **The rule that these steps "are never filed as to-do items" is gone**, replaced by the filing rule above.
+- **What is left of an item stays on it, and nothing points at a hand edit any more.** Observed: a run asked whether it had archived its to-dos tried to file an item's last open sub-item (drop a temporary column) as a new item. The helper refused, naming the original item, and the run declared the two distinct. When the archive was refused because of the open sub-item, the run ticked it off by hand as "moved" and archived the item as `completed`. Now `add`'s near-duplicate refusal lists each near item's open sub-items as `NEAR_OPEN` lines, with the instruction that a match means the work is already filed. The completion refusals no longer say "check each off in the detail file": they say a sub-item is checked off only when its own work has landed, and that filing it elsewhere doesn't land it.
+- **A command in one of your steps is one the agent has run, or copied from where the repository documents it.** Observed: a closing list gave a service's class name for the production console. The console knows it by another name, which the repository's docs already gave.
+
 ## 1.142.0 — 2026-12-03
 
 ### Added

@@ -2373,6 +2373,27 @@ ok "deploy-steps where no to-do list exists" deploy-steps --project "$R2" --no-c
 is DUE 0 "a project with no list reported a due step"
 [ ! -e "$R2/pln" ] || fail "deploy-steps --no-create created a to-do list"
 
+# ─── a remainder already filed is shown where a filer decides ─────────────────
+# A live item's open sub-item is where what is left of it already lives. The
+# near-duplicate refusal shows it, so filing the same work beside it under
+# --distinct-from is a choice made with it in view; and the refusals that keep
+# an item with open sub-items live never send anyone to tick one off by hand.
+R="$WORK/remainder"
+new_repo "$R"
+ok "filing the item that will carry a remainder" add --project "$R" "${PK[@]}" --id ship-feature \
+  --claim 'the feature ships' --source s --touches 'docs/feature.md'
+ok "a remainder on it" mark --project "$R" --id ship-feature --add-sub-item 'drop the temporary column once the backfill finishes'
+refused "filing the remainder beside it" add --project "$R" "${PK[@]}" --id drop-column \
+  --claim 'drop the temporary column' --source s --touches 'docs/feature.md'
+said $'NEAR_OPEN\tship-feature\t- [ ] drop the temporary column once the backfill finishes' \
+  "the refusal did not show the near item's open sub-item"
+said 'already filed' "the refusal did not say an open sub-item that is this work is already filed"
+refused "completing an item with an open sub-item" mark --project "$R" --id ship-feature --state '[x]'
+didnt_say 'in the detail file' "the completion refusal sends the filer to edit the detail file"
+said 'does not land it' "the completion refusal did not say moving a sub-item does not land it"
+refused "archiving it completed" archive --project "$R" --id ship-feature --disposition completed --evidence e
+said 'work left over keeps it live' "the archive refusal did not say leftover work keeps the item live"
+
 # ─── the scratch tree is the only thing that was written ──────────────────────
 [ ! -e "$HOME/.pln" ] || fail "the helper wrote to the developer's pln state directory"
 

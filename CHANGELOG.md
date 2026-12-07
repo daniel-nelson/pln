@@ -11,6 +11,8 @@
 ### Changed
 
 - **The rule that these steps "are never filed as to-do items" is gone**, replaced by the filing rule above.
+- **What is left of an item stays on it, and nothing points at a hand edit any more.** Observed: a run asked whether it had archived its to-dos tried to file an item's last open sub-item (drop a temporary column) as a new item. The helper refused, naming the original item, and the run declared the two distinct. When the archive was refused because of the open sub-item, the run ticked it off by hand as "moved" and archived the item as `completed`. Now `add`'s near-duplicate refusal lists each near item's open sub-items as `NEAR_OPEN` lines, with the instruction that a match means the work is already filed. The completion refusals no longer say "check each off in the detail file": they say a sub-item is checked off only when its own work has landed, and that filing it elsewhere doesn't land it.
+- **A command in one of your steps is one the agent has run, or copied from where the repository documents it.** Observed: a closing list gave a service's class name for the production console. The console knows it by another name, which the repository's docs already gave.
 
 ## 1.142.0 — 2026-12-03
 

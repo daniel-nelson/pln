@@ -107,7 +107,9 @@ lock: a --depends-on on a live item, a body naming one, or a shared write set
 refuses it (exit 3, nothing written) with NEAR<TAB>id<TAB>kinds<TAB>claim per
 item and NEAR_COUNT. File it as a sub-item there (`mark --add-sub-item`), or
 again with --distinct-from naming every NEAR id, which writes `- Distinct from:`
-under `## Related`. A shared group alone is a NOTE.
+under `## Related`. Each NEAR item's open sub-items follow it as
+NEAR_OPEN<TAB>id<TAB>line; one that is the same work is already filed there.
+A shared group alone is a NOTE.
 
 `mark` on a record another run holds is refused (exit 3, HELD_BY) unless its
 only change is --add-sub-item with sub-item state [ ], which is intake.
@@ -2038,6 +2040,12 @@ EOF
             near_count=$((near_count + 1))
             near_ids="$near_ids${near_ids:+,}$rid"
             printf 'NEAR\t%s\t%s\t%s\n' "$rid" "$rkinds" "$rclaim"
+            # What that item still has open is where a remainder already lives.
+            # Shown here, at the one moment a filer decides between a sub-item
+            # and --distinct-from, because a claim and a shared path do not show it.
+            open_sub_items "$(detail_path "$rid")" | while IFS= read -r one; do
+              printf 'NEAR_OPEN\t%s\t%s\n' "$rid" "$one"
+            done
             ;;
           *) weak="$weak${weak:+; }$rid ($rkinds)" ;;
         esac
@@ -2048,7 +2056,7 @@ EOF
     if [ "$near_count" -gt 0 ]; then
       rm -f "$tmp"
       printf 'NEAR_COUNT=%s\n' "$near_count"
-      refuse "$id is near $near_count live item(s), listed as NEAR above; nothing was written. What a live item already covers goes in there: mark --id <that id> --run <run> --add-sub-item TEXT. Separate work is filed again with --distinct-from $distinct_ids${distinct_ids:+,}$near_ids, naming every NEAR id."
+      refuse "$id is near $near_count live item(s), listed as NEAR above; nothing was written. What a live item already covers goes in there: mark --id <that id> --run <run> --add-sub-item TEXT. A NEAR_OPEN line that is this same work means it is already filed, as that item's open sub-item: file nothing, and leave that item live. Separate work is filed again with --distinct-from $distinct_ids${distinct_ids:+,}$near_ids, naming every NEAR id."
     fi
     [ -z "$weak" ] || note "related to $id, and not enough to refuse it: $weak"
     # The detail file is canonical, so it lands first: an interruption leaves an
@@ -2548,7 +2556,7 @@ EOF
       if [ -n "$open_subs" ]; then
         release_lock
         printf '%s\n' "$open_subs" | while IFS= read -r one; do printf 'OPEN_SUB_ITEM=%s\n' "$one"; done
-        refuse "$id still has open sub-items, listed as OPEN_SUB_ITEM above, so it is not [x]; nothing was written. Check each off in the detail file once it has landed, or mark the item [-]."
+        refuse "$id still has open sub-items, listed as OPEN_SUB_ITEM above, so it is not [x]; nothing was written. A sub-item is checked off only when its own work has landed; filing it as another item, or noting that it moved, does not land it. Leave the item [-] and live — release --blocked says what it waits on."
       fi
     elif [ -z "$set_state" ] && [ "$mark_cur_state" = '[x]' ] && [ "$sub_open" = 1 ]; then
       set_state='[-]'
@@ -2631,13 +2639,13 @@ EOF
     state="$(printf '%s' "$record" | LC_ALL=C cut -f2)"
     claim="$(printf '%s' "$record" | LC_ALL=C cut -f9)"
     if [ "$disposition" = 'completed' ] && [ "$state" != '[x]' ]; then
-      refuse "$id is $state, not [x]; nothing writes a completion nobody verified — mark it, or archive it as resolved-elsewhere"
+      refuse "$id is $state, not [x]; nothing writes a completion nobody verified. Mark it [x] only once every part has landed; work left over keeps it live, and resolved-elsewhere is for an item finished outside this list"
     fi
     if [ "$disposition" = 'completed' ]; then
       open_subs="$(open_sub_items "$detail")"
       if [ -n "$open_subs" ]; then
         printf '%s\n' "$open_subs" | while IFS= read -r one; do printf 'OPEN_SUB_ITEM=%s\n' "$one"; done
-        refuse "$id still has open sub-items, listed as OPEN_SUB_ITEM above, so it is not completed; nothing was archived. Finish them, or mark the item [-] and leave it live."
+        refuse "$id still has open sub-items, listed as OPEN_SUB_ITEM above, so it is not completed; nothing was archived. Finish them, or leave the item [-] and live. Filing one as another item, or noting that it moved, does not finish it."
       fi
     fi
     dest_dir="$TODO_ROOT/$DONE_DIR/$month"

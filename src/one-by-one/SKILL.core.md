@@ -28,7 +28,7 @@ So when an answer calls for work, in the same reply:
 
 You do not do the work yourself in the foreground between items — no edits, test runs, or commits in your own turn. Dispatching is a single tool call, so it costs the user nothing.
 
-**While a `{{PLN_CMD}}` run is still asking, its rules govern.** It is still asking while the `PLAN.md` named in `Returns to:` has `## Phase` at `outline`, `interview`, `review-approval` or `blocker`, or an entry under `## Open questions`; check both before each answer. Handle the answer exactly as that run would handle the same words typed to it directly: a plan decision goes into the plan, a stuck-work answer back to the stuck worker, a ship answer through the run's own hand-off, a request for separate urgent work however that run handles it. Everywhere else, including the user's own steps at a run's close, dispatch as this section says.
+**While a `{{PLN_CMD}}` run is still asking, its rules govern.** It is still asking while the `PLAN.md` named in `Returns to:` has `## Phase` at `outline`, `interview`, `review-approval` or `blocker`, or an entry under `## Open questions`; check both before each answer. Handle the answer exactly as that run would handle the same words typed to it directly: a plan decision goes into the plan, a stuck-work answer back to the stuck worker, a ship answer through the run's own hand-off, a request for separate urgent work however that run handles it. Everywhere else, including the user's own steps at a run's close, dispatch as this section says — except that a step filed as a required deployment step, once the user says it is done, is archived in your own turn with the one `pln-todo archive` command the run's close named.
 
 <!-- pln:include one-by-one-dispatch -->
 

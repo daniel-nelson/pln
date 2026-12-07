@@ -51,7 +51,7 @@ Observed, on the store this vocabulary was written against: nine items filed `de
 
 **A held item says who holds it.** Where a record carries a holder the line ends `· held by <run> in <worktree>`, after the path, and an unheld item ends at its path as before. This is the one fact the line carries that is not about the item itself, and it is there because the index is what people actually open: a claim a reader cannot see is a claim that gets taken twice, which is how two runs in two worktrees of one repository came to hold and re-take the same three items. The worktree rides with the run string because `<YYYY-MM-DD>-<slug>` is not unique across trees sharing one to-do list — it is the tree's own directory name, and the record keeps the full path. A record claimed before `claimed_in` existed names its run and no tree rather than inventing one.
 
-**The order.** Flagged items render in one `## Urgent` section above the group headings; everything else follows under its own heading. Every item appears exactly once, so a flagged item does not appear again beneath its group — `## Urgent` is a bucket derived from the flag, not a group an item belongs to.
+**The order.** Required deployment steps render first, in a section of their own (below). Flagged items render in one `## Urgent` section above the group headings; everything else follows under its own heading. Every item appears exactly once, so a flagged item does not appear again beneath its group — `## Urgent` is a bucket derived from the flag, not a group an item belongs to.
 
 The order is the flag, then the group, then date opened, then the items carrying no `opened` date, then `id`. The group orders inside `## Urgent` too, where it renders no heading — two flagged items from one group sit together there, and a flagged item filed later can come first. Nothing in that chain is set by hand and nothing records a rank; the last tiebreak exists only so that two `list` runs over an unchanged set of detail files cannot produce two different files.
 
@@ -112,6 +112,15 @@ Related items should read as one thing to decide about rather than as three sepa
 **Membership is declared on the item.** The `group` field in the detail file is the only record of it, so the index cannot drift from the items it was built out of, and there is no second list to maintain. An item belongs to at most one group.
 
 Urgency does not touch membership. The flag decides where an item's one line renders — `## Urgent` if it is set — and the `group` field decides what the item belongs to, which is why a flagged item is not repeated under its own heading.
+
+### Required deployment steps
+
+A step only a person can take once a PR has merged — a deploy, a console command, an infrastructure apply — is filed with `--kind deploy-step --pr <PR URL>`, and the record carries `kind: deploy-step` and `pr:`. It is not urgent work and not a follow-up: urgency says how soon, and this says who acts and when it comes due. Who files them, and when, is in the closing rules for the user's own steps.
+
+- **They render first**, under `## Required deployment steps`, one PR after another and each PR's steps in id order, every line ending with its PR's URL. `list` reports `DEPLOY_STEPS_OPEN=`.
+- **No run claims one.** `claim` refuses it: the work is a person's, and a run holding it would read as someone doing it.
+- **They come due at the merge, and are asked about until they are done.** `pln-todo deploy-steps` asks `gh` for each PR's state and reports `DUE=`, the steps whose PR has merged. The readiness sweep runs it at the start of every invocation and, when any is due, stops before everything else — the same place, and for the same reason, as the question about who wrote a document: the user hears about it as close to the deploy as a run can manage. A step whose PR is open, closed unmerged, or whose state cannot be read — no `gh`, or a host it cannot answer for — is never raised.
+- **A step leaves the list when the user says it is done**, archived `resolved-elsewhere` with their words as the evidence, under the same rule as any item they report done.
 
 ### `touches` and `holds`
 

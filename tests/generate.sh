@@ -2126,8 +2126,10 @@ for host_out in "$real_c" "$real_x"; do
     hasnt "$f" 'CLAUDE_SKILL_DIR}/bin/pln-todo' "$f reaches the to-do-list helper through a Claude variable"
     todo_callers=$((todo_callers + 1))
   done < <(grep -rlF 'bin/pln-todo' "$host_out")
-  [ "$todo_callers" = "12" ] \
-    || fail "$host_out names the to-do-list helper in $todo_callers files, expected 12"
+  # 14: the two routers joined at 1.143.0, when the readiness sweep began
+  # asking `pln-todo deploy-steps` for deployment steps whose PR has merged.
+  [ "$todo_callers" = "14" ] \
+    || fail "$host_out names the to-do-list helper in $todo_callers files, expected 14"
   # The implementation phase's pre-message readiness check has the same hazard
   # and the same answer: the absolute output root, never {{SKILL_DIR}}, since
   # /pln-simplify routes into this phase document and never sets $_PLN_DIR.

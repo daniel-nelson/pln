@@ -2276,6 +2276,103 @@ mks agents-a --touches 'app/a.rb' --distinct-from bump-a
 ok "a declaration in AGENTS.md" check --project "$R" --id agents-a --against bump-a
 said $'SHARED\tbump-a\tpath\tapp/a.rb' "a declaration in AGENTS.md was not read"
 
+# ─── required deployment steps ────────────────────────────────────────────────
+# A step only a person can take after a PR merges is filed as a deploy-step with
+# its PR. It renders first, under its own heading with the PR on the line; no run
+# can claim it; and `deploy-steps` surfaces it only once `gh` says the PR merged.
+# `gh` is a fake on PATH, answering by the PR number at the end of the URL.
+R="$WORK/deploy"
+new_repo "$R"
+ok "init for deploy steps" init --project "$R"
+ok "no deploy steps" deploy-steps --project "$R"
+is DEPLOY_STEPS 0 "an empty list reported deploy steps"
+is DUE 0 "an empty list reported a due step"
+refused "a deploy step with no PR" add --project "$R" --id pr7-1-x --claim 'x' --source t "${PK[@]}" --kind deploy-step
+said 'needs --pr' "a deploy step with no PR was not refused for it"
+refused "a PR on ordinary work" add --project "$R" --id plain-pr --claim 'x' --source t "${PK[@]}" --pr https://example.test/pull/7
+refused "an unknown kind" add --project "$R" --id odd-kind --claim 'x' --source t "${PK[@]}" --kind chore --pr https://example.test/pull/7
+[ ! -e "$R/pln/items/pr7-1-x.md" ] && [ ! -e "$R/pln/items/plain-pr.md" ] && [ ! -e "$R/pln/items/odd-kind.md" ] \
+  || fail "a refused deploy-step add wrote a record"
+ok "a deploy step, second in order" add --project "$R" --id pr7-2-prod --claim 'run the backfill in the production console' \
+  --source 'PR 7 close' "${PK[@]}" --kind deploy-step --pr https://example.test/pull/7
+ok "a deploy step, first in order" add --project "$R" --id pr7-1-stage --claim 'run the backfill in the stage console' \
+  --source 'PR 7 close' "${PK[@]}" --kind deploy-step --pr https://example.test/pull/7
+ok "a deploy step on an open PR" add --project "$R" --id pr8-1-apply --claim 'apply the infrastructure change' \
+  --source 'PR 8 close' "${PK[@]}" --kind deploy-step --pr https://example.test/pull/8
+ok "an urgent ordinary item" add --project "$R" --id hot-thing --claim 'something on fire' --source t "${PK[@]}" --urgent
+has "$R/pln/items/pr7-1-stage.md" 'kind: deploy-step' "a deploy step's record does not carry its kind"
+has "$R/pln/items/pr7-1-stage.md" 'pr: https://example.test/pull/7' "a deploy step's record does not carry its PR"
+hasnt "$R/pln/items/hot-thing.md" 'kind:' "ordinary work gained a kind field"
+ok "list with deploy steps" list --project "$R"
+is DEPLOY_STEPS_OPEN 3 "list did not count the open deploy steps"
+index_payload "$WORK/out" "$WORK/deploy-index"
+line_is "$WORK/deploy-index" '## Required deployment steps' "deploy steps have no section of their own"
+line_is "$WORK/deploy-index" '- [ ] ready · run the backfill in the stage console · https://example.test/pull/7 → `items/pr7-1-stage.md`' \
+  "a deploy step's line does not end with its PR"
+appears_before "$WORK/deploy-index" '## Required deployment steps' '## Urgent' "deploy steps do not render above Urgent"
+appears_before "$WORK/deploy-index" 'pr7-1-stage' 'pr7-2-prod' "a PR's deploy steps are not in id order"
+appears_before "$WORK/deploy-index" 'pr7-2-prod' 'pr8-1-apply' "deploy steps are not grouped PR by PR"
+[ "$(grep -c 'pr7-1-stage' "$WORK/deploy-index")" = 1 ] || fail "a deploy step appears more than once"
+refused "claiming a deploy step" claim --project "$R" --id pr7-1-stage --run r1
+said 'CLAIM=refused' "a deploy step could be claimed"
+hasnt "$R/pln/items/pr7-1-stage.md" 'claimed_by:' "a refused claim on a deploy step wrote a holder"
+
+# No gh on PATH: every step is unknown and none is due.
+NOGH="$WORK/nogh-bin"; mkdir -p "$NOGH"
+for t in bash awk sed grep sort cut paste mktemp mkdir mv rm cp cat date git dirname head tr wc printf env basename readlink stat find ls touch ln uname id; do
+  p="$(command -v "$t" 2>/dev/null)" && ln -sf "$p" "$NOGH/$t"
+done
+set +e
+PATH="$NOGH" "$TODO" deploy-steps --project "$R" >"$WORK/out" 2>"$WORK/err"; rc=$?
+set -e
+[ "$rc" = 0 ] || fail "deploy-steps with no gh exited $rc: $(cat "$WORK/err")"
+is DUE 0 "a step was due with no gh to say its PR merged"
+is UNKNOWN 3 "steps with no gh were not reported unknown"
+hasnt "$WORK/out" 'GUIDE_BEGIN' "the procedure printed with nothing due"
+
+FAKE="$WORK/fake-gh"; mkdir -p "$FAKE"
+cat > "$FAKE/gh" <<'GHEOF'
+#!/usr/bin/env bash
+echo "$*" >> "${FAKE_GH_LOG:-/dev/null}"
+case "$3" in
+  */pull/7) echo MERGED ;;
+  */pull/8) echo OPEN ;;
+  *) exit 1 ;;
+esac
+GHEOF
+chmod +x "$FAKE/gh"
+export FAKE_GH_LOG="$WORK/gh.log"; : > "$FAKE_GH_LOG"
+set +e
+PATH="$FAKE:$PATH" "$TODO" deploy-steps --project "$R" >"$WORK/out" 2>"$WORK/err"; rc=$?
+set -e
+[ "$rc" = 0 ] || fail "deploy-steps exited $rc: $(cat "$WORK/err")"
+is DEPLOY_STEPS 3 "deploy-steps did not count every open step"
+is DUE 2 "only the merged PR's steps should be due"
+is UNKNOWN 0 "a PR gh answered was reported unknown"
+line_is "$WORK/out" "$(printf 'DEPLOY_STEP\tpr7-1-stage\tmerged\thttps://example.test/pull/7\trun the backfill in the stage console')" \
+  "a merged PR's step was not reported merged"
+line_is "$WORK/out" "$(printf 'DEPLOY_STEP\tpr8-1-apply\topen\thttps://example.test/pull/8\tapply the infrastructure change')" \
+  "an open PR's step was not reported open"
+has "$WORK/out" 'GUIDE_BEGIN' "the procedure did not print with a step due"
+has "$WORK/out" '--disposition resolved-elsewhere' "the procedure does not say how a done step leaves the list"
+[ "$(wc -l < "$FAKE_GH_LOG" | tr -d ' ')" = 2 ] || fail "gh was not asked exactly once per PR"
+
+# Only the open PR's step left: nothing is due, and no procedure prints.
+ok "archive a done step" archive --project "$R" --id pr7-1-stage --disposition resolved-elsewhere --evidence 'user: done on stage'
+ok "archive the other" archive --project "$R" --id pr7-2-prod --disposition resolved-elsewhere --evidence 'user: done on prod'
+set +e
+PATH="$FAKE:$PATH" "$TODO" deploy-steps --project "$R" >"$WORK/out" 2>"$WORK/err"
+set -e
+is DUE 0 "an open PR's step came due"
+hasnt "$WORK/out" 'GUIDE_BEGIN' "the procedure printed for an open PR's step"
+
+# A project with no to-do list: an answer, not a failure, and nothing created.
+R2="$WORK/deploy-none"
+new_repo "$R2"
+ok "deploy-steps where no to-do list exists" deploy-steps --project "$R2" --no-create
+is DUE 0 "a project with no list reported a due step"
+[ ! -e "$R2/pln" ] || fail "deploy-steps --no-create created a to-do list"
+
 # ─── the scratch tree is the only thing that was written ──────────────────────
 [ ! -e "$HOME/.pln" ] || fail "the helper wrote to the developer's pln state directory"
 

@@ -49,7 +49,7 @@ Usage:
                [--status ready|blocked|decide|proposed|dropped]
                [--state "[ ]"|"[-]"|"[x]"] [--urgent] [--group TEXT] [--opened YYYY-MM-DD]
                [--depends-on CSV] [--touches CSV] [--holds CSV]
-               [--tracker-ref REF] [--distinct-from CSV]
+               [--tracker-ref REF] [--distinct-from CSV] [--kind deploy-step --pr URL]
   pln-todo list [--project DIR]
   pln-todo check --id ID [--against CSV] [--run TEXT]
   pln-todo related --id CSV [--limit N]
@@ -66,6 +66,7 @@ Usage:
   pln-todo tracker [--id ID --synced backlog|in-progress|done|closed [--ref REF] [--urgent true|false]]
   pln-todo tracker --guide
   pln-todo init --tracker-offered
+  pln-todo deploy-steps [--project DIR]
 
 Global options: [--project DIR] [--no-create]
 
@@ -130,6 +131,16 @@ A run re-claiming an item it already holds, from the worktree that holds it, is
 not decided again: it prints CHECK=own-hold and stays held, unless the call
 declares a different write set or resource, names --against, or the item's write
 set is empty or UNKNOWN. `check --run` answers the same way.
+
+`add --kind deploy-step --pr URL` files a step only a person can take after a
+PR merges (a deploy, a console command, an apply). The index lists such steps
+first, under `## Required deployment steps`, each line ending with its PR, and
+`list` prints DEPLOY_STEPS_OPEN. `claim` refuses one (exit 3): no run takes a
+person's step. `deploy-steps` is read-only and never fails for want of a to-do
+list: it prints DEPLOY_STEP<TAB>id<TAB>merged|open|closed|unknown<TAB>pr<TAB>claim
+per open step, asking `gh` once per PR (no `gh`, or no answer, is unknown), then
+DEPLOY_STEPS, DUE (the merged ones) and UNKNOWN, and when DUE is above 0 the
+procedure between GUIDE_BEGIN and GUIDE_END.
 
 `related` is read-only (no lock, no write, never creates a list). It prints
 RELATED<TAB>id<TAB>kinds<TAB>state<TAB>status<TAB>holder or -<TAB>claim for
@@ -901,9 +912,10 @@ Do not read $TODO_ROOT/$INDEX_NAME by hand instead — the index carries no hold
 detail_path() { printf '%s/%s/%s.md\n' "$TODO_ROOT" "$LIVE_DIR" "$1"; }
 
 # One tab-separated record per detail file:
-#   id  state  urgent  status  opened  group  claimed_by  claimed_at  claim  claimed_in
-# `claimed_in` is last because it is additive: a record written before it existed
-# reads back empty, which matches no claiming worktree and so exempts nothing.
+#   id  state  urgent  status  opened  group  claimed_by  claimed_at  claim  claimed_in  kind  pr
+# `claimed_in`, `kind` and `pr` come last because they are additive: a record
+# written before them reads back empty, which matches no claiming worktree,
+# makes it ordinary work, and ties it to no PR.
 parse_detail() {
   local file="$1"
   LC_ALL=C awk -v file="$file" '
@@ -925,8 +937,8 @@ parse_detail() {
       }
       if (claim == "") { print "pln-todo: detail file has no leading `# <claim>` heading: " file > "/dev/stderr"; exit 1 }
       urgent = (v["urgent"] == "true") ? "true" : "false"
-      printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", v["id"], v["state"], urgent, v["status"], \
-        v["opened"], v["group"], v["claimed_by"], v["claimed_at"], claim, v["claimed_in"]
+      printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", v["id"], v["state"], urgent, v["status"], \
+        v["opened"], v["group"], v["claimed_by"], v["claimed_at"], claim, v["claimed_in"], v["kind"], v["pr"]
     }
   ' "$file"
 }
@@ -1009,7 +1021,7 @@ render_index() {
   printf '%s\n' "$records" | LC_ALL=C awk -F '\t' -v OFS='\t' -v live="$LIVE_DIR" '
     {
       id = $1; state = $2; urgent = $3; status = $4; opened = $5; group = $6; claim = $9
-      by = $7; where = $10
+      by = $7; where = $10; kind = $11; pr = $12
       flag = (urgent == "true") ? "! " : ""
       # The holder, where there is one. A run string is not unique on its own, so
       # the worktree it claimed from rides with it — a record written before
@@ -1023,14 +1035,22 @@ render_index() {
           if (seg[n] != "") held = held " in " seg[n]
         }
       }
+      # A deployment step names its PR on the line, and the steps sit above
+      # everything else, one PR after another, the steps of each in id order —
+      # which is why their ids carry the step number.
+      if (kind == "deploy-step") {
+        line = "- " state " " flag status " · " claim " · " pr " → `" live "/" id ".md`" held
+        print "0", pr, "", id, line
+        next
+      }
       line = "- " state " " flag status " · " claim " → `" live "/" id ".md`" held
-      bucket = (urgent == "true") ? "0" : (group != "" ? "1" : "2")
+      bucket = (urgent == "true") ? "1" : (group != "" ? "2" : "3")
       key = (opened != "") ? "0" opened : "1"
       print bucket, group, key, id, line
     }
   ' | LC_ALL=C sort -t"$(printf '\t')" -k1,1 -k2,2 -k3,3 -k4,4 | LC_ALL=C awk -F '\t' '
     {
-      heading = ($1 == "0") ? "Urgent" : ($1 == "2" ? "Everything else" : $2)
+      heading = ($1 == "0") ? "Required deployment steps" : ($1 == "1") ? "Urgent" : ($1 == "3" ? "Everything else" : $2)
       if (heading != current) {
         if (NR > 1) printf "\n"
         printf "## %s\n\n", heading
@@ -1830,7 +1850,7 @@ case "$command" in
   add)
     id=''; claim=''; source=''; status='ready'; state='[ ]'; urgent='false'
     group=''; opened=''; depends=''; touches=''; holds=''; body=''; tracker_ref=''; distinct=''
-    do_text=''; done_when=''; have_do=0; have_done_when=0
+    do_text=''; done_when=''; have_do=0; have_done_when=0; kind=''; pr=''
     while [ $# -gt 0 ]; do
       case "$1" in
         --project) project="${2:-}"; shift 2 ;;
@@ -1850,11 +1870,24 @@ case "$command" in
         --done-when) done_when="${2:-}"; have_done_when=1; shift 2 ;;
         --tracker-ref) tracker_ref="${2:-}"; [ -n "$tracker_ref" ] || usage; shift 2 ;;
         --distinct-from) distinct="${2:-}"; [ -n "$distinct" ] || usage; shift 2 ;;
+        --kind) kind="${2:-}"; [ -n "$kind" ] || usage; shift 2 ;;
+        --pr) pr="${2:-}"; [ -n "$pr" ] || usage; shift 2 ;;
         --no-create) create_flag=0; shift ;;
         *) usage ;;
       esac
     done
     [ -n "$id" ] && [ -n "$claim" ] && [ -n "$source" ] || usage
+    # A deployment step is surfaced once its PR has merged, so one without a PR
+    # could never come due, and a PR on ordinary work would mean nothing.
+    case "$kind" in
+      '') [ -z "$pr" ] || fail "--pr belongs to --kind deploy-step; nothing was written" ;;
+      deploy-step)
+        [ -n "$pr" ] || fail "--kind deploy-step needs --pr, the URL of the PR it belongs to; nothing was written"
+        single_line 'pr' "$pr"
+        case "$pr" in *' '*) fail "pr must be the PR's URL, with no spaces: $pr" ;; esac
+        ;;
+      *) fail "kind must be deploy-step, or absent for ordinary work: $kind" ;;
+    esac
     distinct_ids=''
     while IFS= read -r one; do
       [ -n "$one" ] || continue
@@ -1938,6 +1971,7 @@ EOF
       printf 'depends_on: %s\n' "$depends_yaml"
       printf 'touches: %s\n' "$touches_yaml"
       printf 'holds: %s\n' "$holds_yaml"
+      if [ -n "$kind" ]; then printf 'kind: %s\npr: %s\n' "$kind" "$pr"; fi
       # A card that already exists sits in some status nobody has read yet, so
       # the first sync moves it to wherever the record says it belongs.
       if [ -n "$tracker_ref" ]; then
@@ -2064,6 +2098,8 @@ EOF
     decide_open="$(open_decide_ids | LC_ALL=C grep -c '' || true)"
     [ -n "$decide_open" ] || decide_open=0
     printf 'DECIDE_OPEN=%s\n' "$decide_open"
+    deploy_open="$(live_records | LC_ALL=C awk -F '\t' '$11 == "deploy-step"' | LC_ALL=C grep -c '' || true)"
+    printf 'DEPLOY_STEPS_OPEN=%s\n' "${deploy_open:-0}"
     if [ "$count" = "0" ]; then printf 'STATUS=empty\n'; else printf 'STATUS=items\n'; fi
     # The output is never empty, so a caller can tell an empty to-do list — a real
     # read — from a failed call, which must fail the close rather than render
@@ -2183,6 +2219,10 @@ EOF
     report_resolution
     detail="$(detail_path "$id")"
     [ -f "$detail" ] || fail "no such to-do item: $id"
+    if [ "$(parse_detail "$detail" | LC_ALL=C cut -f11)" = 'deploy-step' ]; then
+      printf 'CLAIM=refused\n'
+      refuse "$id is a deployment step, which a person takes and no run claims; it leaves the list when they say it is done"
+    fi
 
     # One mkdir lock over both the check and the record. A bare check cannot
     # enforce a refusal: two runs can each read a clear answer and both proceed.
@@ -2749,6 +2789,79 @@ EOF
     report_resolution
     printf 'TRACKED=%s\nTRACKER_FILE=%s\nTRACKER_SYNCED=%s\n' "$id" "$file" "$synced"
     report_tracker
+    ;;
+
+  deploy-steps)
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --project) project="${2:-}"; shift 2 ;;
+        --no-create) create_flag=0; shift ;;
+        *) usage ;;
+      esac
+    done
+    project_context "$project"
+    # Run at the start of every invocation, in projects that may have no to-do
+    # list at all, so finding none is an answer and not a failure.
+    if ! resolve_root "$create_flag" ''; then
+      printf 'DEPLOY_STEPS=0\nDUE=0\nUNKNOWN=0\n'
+      exit 0
+    fi
+    load_header
+    report_resolution
+    records="$(live_records)" || fail "cannot read the to-do list's detail files"
+    steps="$(printf '%s\n' "$records" | LC_ALL=C awk -F '\t' -v OFS='\t' '$11 == "deploy-step" { print $12, $1, $9 }' | LC_ALL=C sort -t"$(printf '\t')" -k1,1 -k2,2)"
+    total=0; due=0; unknown=0; seen_pr=''; seen_state=''
+    while IFS="$(printf '\t')" read -r spr sid sclaim; do
+      [ -n "$sid" ] || continue
+      total=$((total + 1))
+      # One lookup per PR. The answer is the host's, through its own CLI; with no
+      # CLI, or one that cannot answer, the PR's state is unknown and its steps
+      # stay quiet rather than being surfaced on a guess.
+      if [ "$spr" != "$seen_pr" ]; then
+        seen_pr="$spr"; seen_state='unknown'
+        if command -v gh >/dev/null 2>&1; then
+          answer="$(gh pr view "$spr" --json state --jq .state 2>/dev/null)" || answer=''
+          case "$answer" in
+            MERGED) seen_state='merged' ;;
+            OPEN) seen_state='open' ;;
+            CLOSED) seen_state='closed' ;;
+          esac
+        fi
+      fi
+      case "$seen_state" in
+        merged) due=$((due + 1)) ;;
+        unknown) unknown=$((unknown + 1)) ;;
+      esac
+      printf 'DEPLOY_STEP\t%s\t%s\t%s\t%s\n' "$sid" "$seen_state" "$spr" "$sclaim"
+    done <<STEPS
+$steps
+STEPS
+    printf 'DEPLOY_STEPS=%s\nDUE=%s\nUNKNOWN=%s\n' "$total" "$due" "$unknown"
+    if [ "$due" -gt 0 ]; then
+      cat <<'GUIDE'
+GUIDE_BEGIN
+Each DEPLOY_STEP marked merged belongs to a PR that has merged, and nobody has
+said the step was done. Before anything else in this invocation (any other
+question, any research, any dispatch), fire the notifications your skill
+prescribes for a user-input wait, then put them to the user as this turn's only
+question: under each PR's URL, the merged steps numbered in id order, each in
+the words of its claim; then ask which of them are done, and end the turn.
+
+When the user answers:
+- A step they say is done, in their own words about that step, is archived in
+  that turn. Check what you can check yourself first; where you cannot, their
+  word is the evidence:
+    pln-todo archive --id ID --disposition resolved-elsewhere --evidence "<their words>"
+- A step they say will not be done is archived the same way, --disposition dropped.
+- A step they say is not done yet stays as it is, and nothing more is said
+  about it in this invocation. The next invocation asks again.
+Then go on with this invocation from where it stopped. This question does not
+use up the invocation's one readiness question.
+
+Steps marked open, closed or unknown are not shown to the user.
+GUIDE_END
+GUIDE
+    fi
     ;;
 
   *) usage ;;

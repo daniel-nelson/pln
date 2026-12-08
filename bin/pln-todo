@@ -34,7 +34,7 @@ OLD_DECLARED_KEY='pln-queue'
 TRACKER_KEY='pln-tracker'
 # The paths a repository says every change writes, such as a version file:
 # `pln-shared-paths: VERSION, CHANGELOG.md`. Declaring one honestly would make any
-# two runs collide, so an overlap on it is never a refusal or a relation.
+# two runs overlap, so an overlap on it is never reported or counted a relation.
 SHARED_KEY='pln-shared-paths'
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -125,14 +125,19 @@ hold it prints =unrepresentable, and the declared touches stand either way; the
 rest of the mark still lands. BASE not a commit, or no git work tree, exits 2
 with nothing written. --touches and --touches-from-diff are exclusive.
 
+`check` and `claim` refuse (COLLISION<TAB>id<TAB>resource<TAB>token) only on a
+`holds` token another live claim shares. Overlapping `touches` never refuse:
+each prints OVERLAP<TAB>id<TAB>path<TAB>path, or EXEMPT when this same run holds
+the other item, so a run knows where another is working.
+
 `pln-shared-paths: <CSV>` in the project's CLAUDE.md or AGENTS.md names paths
 every change writes. An overlap at or beneath one prints SHARED<TAB>id<TAB>path
-rather than COLLISION, and is not a `touches:` relation or a NEAR.
+rather than OVERLAP, and is not a `touches:` relation or a NEAR.
 
 A run re-claiming an item it already holds, from the worktree that holds it, is
 not decided again: it prints CHECK=own-hold and stays held, unless the call
-declares a different write set or resource, names --against, or the item's write
-set is empty or UNKNOWN. `check --run` answers the same way.
+declares a different write set or resource or names --against. `check --run`
+answers the same way.
 
 `add --kind deploy-step --pr URL` files a step only a person can take after a
 PR merges (a deploy, a console command, an apply). The index lists such steps
@@ -324,7 +329,7 @@ load_shared_paths() {
 
 # At or beneath a declared path. Asked only of a pair that already overlaps, and
 # of each side: a holder's `api/` against `api/package.json` is passed over
-# because the file is shared, while `api/` against `api/src/x` still collides.
+# because the file is shared, while `api/` against `api/src/x` still overlaps.
 path_is_shared() {
   local s
   [ -n "$SHARED_PATHS" ] || return 1
@@ -1101,13 +1106,8 @@ holder_is_dead() {
 }
 
 # `UNKNOWN` is pln's word for a write set nobody has established — `pln-scheduler`
-# reads it as a lease that overlaps everything, which is what keeps an unresolved
-# target serial. A `touches` list carrying it means the same thing and must refuse
-# for the same reason an absent list does. Without this it is a path like any
-# other: no separator, so it contains nothing and nothing contains it, and the
-# item is reported parallel-safe against the whole store. That makes writing down
-# that you do not know strictly more permissive than writing nothing at all,
-# which inverts the rule the empty case exists to hold.
+# reads it as a lease that overlaps everything. In a `touches` list it is not a
+# path, so it is never reported as an overlap or a relation.
 # Matched as a whole line without a pipe: `grep -q` exits on its first hit, and
 # under `pipefail` a SIGPIPE on the writing side would come back as the
 # pipeline's status and invert the answer.
@@ -1130,15 +1130,11 @@ paths_overlap() {
 overlap_report() {
   # $1 = subject id, $2 = other id, $3 = the run asking, $4 = the worktree it is
   # asking from ('' for either = no exemption). One COLLISION line per shared
-  # claim; an EXEMPT line where a path overlap was passed over.
-  #
-  # The exemption lives here, per pair, and never in the derivation of the
-  # compared set: one pair can emit both a `path` and a `resource` collision, so
-  # dropping the item from the set would drop its `holds` check with it. It
-  # covers `path` only — a shared `holds` resource, and an undeclared `touches`,
-  # keep refusing whoever asks.
+  # `holds` resource, which is the only overlap that refuses; an OVERLAP line per
+  # shared path with another run, EXEMPT with this same run, SHARED beneath a
+  # `pln-shared-paths:` entry. Those three are information.
   local a="$1" b="$2" run="${3:-}" wt="${4:-}" af bf ta tb ha hb x y hit=0
-  local exempt=0 other_rec other_run other_wt why
+  local exempt=0 other_rec other_run other_wt
   af="$(detail_path "$a")"; bf="$(detail_path "$b")"
   if [ -n "$run" ] && [ -n "$wt" ]; then
     other_rec="$(parse_detail "$bf")" || other_rec=''
@@ -1153,13 +1149,11 @@ overlap_report() {
   ha="$(detail_list "$af" holds)"
   hb="$(detail_list "$bf" holds)"
 
-  # Undeclared and `UNKNOWN` are the same answer — nobody has established this
-  # item's write set — so they refuse alike and only the wording differs.
-  if [ -z "$tb" ] || declares_unknown "$tb"; then
-    if [ -z "$tb" ]; then why="$b declares no touches"; else why="$b declares an unknown write set"; fi
-    printf 'COLLISION\t%s\tunknown\t%s\n' "$b" "$why"
-    hit=1
-  elif [ -n "$ta" ] && ! declares_unknown "$ta"; then
+  # Paths are information and never refuse: each run works on its own branch,
+  # and git meets two edits to one file at merge time. A refusal here kept whole
+  # items waiting for hours on a forecast, mostly for files the holder never
+  # wrote. An undeclared or `UNKNOWN` set says nothing, so it prints nothing.
+  if [ -n "$tb" ] && ! declares_unknown "$tb" && [ -n "$ta" ] && ! declares_unknown "$ta"; then
     while IFS= read -r x; do
       [ -n "$x" ] || continue
       x="${x%/}"
@@ -1172,8 +1166,7 @@ overlap_report() {
           elif path_is_shared "$x" || path_is_shared "$y"; then
             printf 'SHARED\t%s\tpath\t%s\n' "$b" "$x"
           else
-            printf 'COLLISION\t%s\tpath\t%s\n' "$b" "$x"
-            hit=1
+            printf 'OVERLAP\t%s\tpath\t%s\n' "$b" "$x"
           fi
         fi
       done <<EOF
@@ -1204,19 +1197,13 @@ EOF
   return 0
 }
 
-# Whether this run, from this worktree, already holds an item whose write set is
-# known. Such a claim was decided when it was taken, and it is not decided again:
-# `--touches-from-diff` can legitimately add a path another holder has, and without
-# this the holder's own re-claim would then be refused while it still held the item,
-# which is two runs each refused on account of the other. An unknown write set is
-# not excused, because that refusal is about the item, not about anyone beside it.
+# Whether this run, from this worktree, already holds the item. Such a claim was
+# decided when it was taken, and it is not decided again.
 holds_it_already() {
-  local id="$1" run="$2" wt="$3" rec cur
+  local id="$1" run="$2" wt="$3" rec
   rec="$(parse_detail "$(detail_path "$id")")" || return 1
   [ -n "$run" ] && [ "$(printf '%s' "$rec" | LC_ALL=C cut -f7)" = "$run" ] || return 1
-  [ "$(printf '%s' "$rec" | LC_ALL=C cut -f10)" = "$wt" ] || return 1
-  cur="$(detail_list "$(detail_path "$id")" touches)"
-  [ -n "$cur" ] && ! declares_unknown "$cur"
+  [ "$(printf '%s' "$rec" | LC_ALL=C cut -f10)" = "$wt" ]
 }
 
 claimed_ids() {
@@ -1227,9 +1214,8 @@ run_check() {
   # $1 = subject id, $2 = CSV of ids to compare against ('' = the claimed set),
   # $3 = the run asking (or ''), $4 = the worktree it is asking from (or '').
   local id="$1" against="$2" run="${3:-}" wt="${4:-}"
-  local others other refused=0 subject_touches derived=1
+  local others other refused=0 derived=1
   local other_rec other_run other_wt
-  subject_touches="$(detail_list "$(detail_path "$id")" touches)"
 
   if [ -n "$against" ]; then
     others="$(csv_to_lines "$against")"
@@ -1241,18 +1227,6 @@ run_check() {
     run=''; wt=''
   else
     others="$(claimed_ids)"
-  fi
-
-  # Absent means unknown, and unknown collides with everything: otherwise the
-  # cheapest capture would be the most permissive thing in the to-do list.
-  # `UNKNOWN` says the same thing in the scheduler's words and answers the same.
-  if [ -z "$subject_touches" ] || declares_unknown "$subject_touches"; then
-    if [ -z "$subject_touches" ]; then
-      printf 'COLLISION\t-\tunknown\t%s\n' "$id declares no touches"
-    else
-      printf 'COLLISION\t-\tunknown\t%s\n' "$id declares an unknown write set"
-    fi
-    refused=1
   fi
 
   while IFS= read -r other; do
@@ -1369,8 +1343,7 @@ relation_facts() {
 
 # The paths two comma-joined `touches` lists share, added to RELATED_TOUCHES as
 # `touches:<path>` kinds. Nothing when either side declares no write set or an
-# unknown one: for a claim an unknown set collides with everything, which is the
-# safe answer there, but here it would make every item filed without a write set
+# unknown one, which would otherwise make every item filed without a write set
 # related to every other.
 RELATED_TOUCHES=''
 related_touches() {
@@ -1464,10 +1437,10 @@ EOF
 
 # ---------------------------------------------------------- what actually landed
 
-# A claim's `touches` is a forecast made before the work, and a forecast has every
-# reason to run wide: nothing charges the run that declares a directory, while the
-# run refused on it is someone else. Once commits exist the forecast can be replaced
-# by a fact, which needs no judgment about how wide is too wide. Two-dot from the
+# A claim's `touches` is a forecast made before the work, and a forecast runs wide.
+# Once commits exist it can be replaced by a fact, so the OVERLAP lines other runs
+# see, and the relations `related` and `add` find, name what was really written.
+# Two-dot from the
 # merge base so a BASE the branch has since been rebased over does not count the
 # upstream's files. Git quotes a name holding a control character, and a comma or
 # bracket would split the CSV list: neither can be stored, so the declared set stands.
@@ -2272,10 +2245,9 @@ EOF
     fi
     # Taking an item is the moment somebody has actually looked at it, so it is
     # the moment its write set can be declared. Filing asks for what to do and
-    # how to tell it worked, never for paths, and the field that answers
-    # parallel-safety gets filled by the run that just read the item, under the
-    # same lock the check runs in, so the check below sees what was declared
-    # rather than the empty field it was filed with.
+    # how to tell it worked, never for paths. The write set refuses nothing; it
+    # tells other runs where this one is working. `holds` does refuse, and is
+    # declared under the same lock the check runs in.
     #
     # The declaration has to land before the check, because the check is what it
     # is for. But a refused claim must not leave it behind: the whole point of
@@ -2320,18 +2292,11 @@ EOF
     printf '%s\n' "$check_out"
     if [ "$check_rc" != 0 ]; then
       printf 'CLAIM=refused\n'
-      claim_set="$(detail_list "$detail" touches)"
       if [ "$declared" = 1 ]; then
         printf 'set\ttouches\t%s\nset\tholds\t%s\n' "$prior_touches" "$prior_holds" \
           | set_fields "$detail"
       fi
-      if [ -z "$claim_set" ]; then
-        refuse "$id declares no touches, so nothing can be said about running it beside anything else; declare its write set on the claim: --touches <paths>"
-      fi
-      if declares_unknown "$claim_set"; then
-        refuse "$id declares an unknown write set, which says the same thing as declaring none; replace it on the claim: --touches <paths>"
-      fi
-      refuse "$id collides with the declared set; it is not parallel-safe yet"
+      refuse "$id needs a resource another run holds; it can be taken once that run gives it back"
     fi
     # The holder is three fields and is written as one rewrite. Written one at a
     # time it has two windows in which a killed process leaves a record carrying

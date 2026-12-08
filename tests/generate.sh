@@ -1399,7 +1399,7 @@ for f in "$real_c/phases/pln/implementation.md" "$real_x/phases/pln/implementati
     "$f leaves the per-item claim rule unstated for a plan carrying no field"
   has "$f" "Write each attempt's result back beside its declared id as the attempt is made, not later" \
     "$f does not anchor the claim-result write to the attempt"
-  has "$f" 'the holder from `HELD_BY`, or, when the refusal names no holder, the collision the check reported' \
+  has "$f" 'the holder from `HELD_BY`, or, when the refusal names no holder, the resource the check reported' \
     "$f records a refusal in only one of the helper's two refusal forms"
 done
 
@@ -2100,8 +2100,8 @@ for host_out in "$real_c" "$real_x"; do
     "$host_out/phases/pln/implementation.md claims the related items the run did not take"
   has "$host_out/phases/pln/implementation.md" '`--touches-from-diff <the source HEAD recorded in step 1>`' \
     "$host_out/phases/pln/implementation.md leaves a claim's forecast standing after its work has landed"
-  has "$host_out/phases/pln/implementation.md" '`pln-shared-paths: <path>`' \
-    "$host_out/phases/pln/implementation.md does not say how a refusal on a file every change writes is lifted"
+  has "$host_out/phases/pln/implementation.md" 'An `OVERLAP` line is not a refusal.' \
+    "$host_out/phases/pln/implementation.md lets a run drop an item another run only works beside"
   hasnt "$host_out/phases/pln-simplify/verify-record.md" "$todo_marker" \
     "the to-do-list format reached a phase no door fires in"
   # Not in any router, on any host. The 60000-byte ceiling above is the reason

@@ -694,7 +694,7 @@ is STATUS empty "an empty to-do list did not report STATUS=empty"
 said 'INDEX_BEGIN' "an empty list emitted no index markers"
 said '_No open items._' "an empty index does not say it is empty"
 
-# ─── check: the refusal names what it collided with ───────────────────────────
+# ─── check: only a shared resource refuses; a shared path is reported ─────────
 R="$WORK/overlap"
 new_repo "$R"
 mk() { ok "filing $1" add --project "$R" "${PK[@]}" --id "$1" --claim "$1" --source s "${@:2}"; }
@@ -706,13 +706,14 @@ mk deploy-b --touches 'app/b.rb' --holds 'staging-deploy,evals'
 mk unknown-writes
 
 ok "checking a directory claim against a file beneath it" check --project "$R" --id wide --against narrow
-said 'CHECK=refused' "a prefix overlap was not refused (directory declared first)"
-said $'COLLISION\tnarrow\tpath\tapp/bookings' \
-  "the refusal did not name the colliding item and path"
+said 'CHECK=clear' "a prefix overlap was refused (directory declared first)"
+said $'OVERLAP\tnarrow\tpath\tapp/bookings' \
+  "the overlap line did not name the other item and path"
+didnt_say 'COLLISION' "a path overlap printed a collision"
 ok "checking a file claim against the directory above it" check --project "$R" --id narrow --against wide
-said 'CHECK=refused' "a prefix overlap was not refused (file declared first)"
-said $'COLLISION\twide\tpath\tapp/bookings/cancellation.rb' \
-  "the reversed refusal did not name the colliding item and path"
+said 'CHECK=clear' "a prefix overlap was refused (file declared first)"
+said $'OVERLAP\twide\tpath\tapp/bookings/cancellation.rb' \
+  "the reversed overlap line did not name the other item and path"
 
 ok "checking two items that share a resource" check --project "$R" --id deploy-a --against deploy-b
 said 'CHECK=refused' "a shared holds token was not refused"
@@ -720,21 +721,20 @@ said $'COLLISION\tdeploy-b\tresource\tstaging-deploy' \
   "the refusal did not name the colliding item and resource"
 
 ok "checking an item that declares no touches" check --project "$R" --id unknown-writes --against elsewhere
-said 'CHECK=refused' "an item with no touches was reported parallel-safe"
-said 'unknown-writes declares no touches' "the refusal did not say the subject's writes are unknown"
+said 'CHECK=clear' "an item with no touches was refused"
+didnt_say 'OVERLAP' "an item with no touches reported an overlap"
 ok "checking against an item that declares no touches" check --project "$R" --id elsewhere --against unknown-writes
-said 'CHECK=refused' "an item with no touches was taken as writing nothing"
-said 'unknown-writes declares no touches' "the refusal did not name the item with unknown writes"
+said 'CHECK=clear' "an item compared against one with no touches was refused"
 
 ok "checking two disjoint items" check --project "$R" --id wide --against elsewhere
 said 'CHECK=clear' "two disjoint items were not reported parallel-safe"
 didnt_say 'COLLISION' "a clear check still reported a collision"
 
-# `mark` is the refinement path: an item filed with unknown writes becomes
-# parallel-safe once someone has looked, without being refiled.
-ok "filling in touches after filing" mark --project "$R" --id unknown-writes --touches 'lib/util.rb'
+# `mark` is the refinement path: an item filed with unknown writes reports its
+# overlaps once someone has looked, without being refiled.
+ok "filling in touches after filing" mark --project "$R" --id unknown-writes --touches 'docs/guide.md'
 ok "checking the refined item" check --project "$R" --id unknown-writes --against elsewhere
-said 'CHECK=clear' "an item refined with mark --touches is still reported unknown"
+said $'OVERLAP\telsewhere\tpath\tdocs/guide.md' "an item refined with mark --touches reported no overlap"
 
 # ─── claim: one lock over the check and the record ────────────────────────────
 R="$WORK/claiming"
@@ -774,20 +774,21 @@ said "STOLEN_FROM=$winner" "a steal did not name the holder it displaced"
 said 'CLAIM=held' "a steal did not record the new holder"
 has "$R/pln/items/contested.md" 'claimed_by: run-c' "a steal did not rewrite the holder"
 
-# A claim that collides is refused and records nothing.
+# A claim whose paths overlap a held item is taken, and says where the other
+# run is working.
 ok "filing an overlapping item" add --project "$R" "${PK[@]}" --id overlapping --claim 'overlapping work' \
   --source s --touches 'app/contested.rb' --distinct-from contested
-refused "claiming an item that collides with the held set" claim --project "$R" \
+ok "claiming an item whose paths overlap the held set" claim --project "$R" \
   --id overlapping --run run-d
-said 'CHECK=refused' "a colliding claim did not report the collision"
-hasnt "$R/pln/items/overlapping.md" 'claimed_by' "a refused claim recorded a holder anyway"
+said 'CLAIM=held' "a path overlap refused the claim"
+said $'OVERLAP\tcontested\tpath\tapp/contested.rb' "the claim did not report the overlap"
+has "$R/pln/items/overlapping.md" 'claimed_by: run-d' "an overlapping claim did not record its holder"
 
 # ─── the same-run path exemption ──────────────────────────────────────────────
-# A run's own path overlaps are already scheduler ordering, so refusing them a
-# second time stops a plan from claiming the items it exists to do. The exemption
-# is per pair and covers `path` alone: `resource`, `unknown` and a foreign run
-# keep refusing, and the identity that unlocks it is the run string *and* the
-# worktree it claimed from.
+# A path overlap never refuses. With an item this same run holds it prints EXEMPT
+# rather than OVERLAP, since inside one plan it is already scheduler ordering; a
+# shared `resource` refuses whatever run asks. The identity behind EXEMPT is the
+# run string *and* the worktree it claimed from.
 R="$WORK/same-run"
 new_repo "$R"
 mkq() { ok "filing $1" add --project "$R" "${PK[@]}" --id "$1" --claim "$1" --source s "${@:2}"; }
@@ -822,49 +823,47 @@ said $'EXEMPT\tboth-a\tpath\tapp/both.rb' \
   "the same pair's path overlap was not exempted alongside the resource refusal"
 hasnt "$R/pln/items/both-b.md" 'claimed_by' "a resource-colliding claim recorded a holder anyway"
 
-# A different run is refused, unchanged, naming the item and what it shares.
-refused "claiming a path-overlapping item for a different run" claim --project "$R" \
+# A different run takes it too, told where the other run is working.
+ok "claiming a path-overlapping item for a different run" claim --project "$R" \
   --id stranger --run plan-2
-said $'COLLISION\thead\tpath\tapp/shared.rb' \
-  "a foreign run's path collision was not refused, or did not name the item and path"
+said 'CLAIM=held' "a foreign run was refused on a path overlap"
+said $'OVERLAP\thead\tpath\tapp/shared.rb' \
+  "a foreign run's path overlap did not name the item and path"
 didnt_say 'EXEMPT' "a foreign run's claim reported an exemption"
 
 # `--against` is honored verbatim: the caller named that set, so nothing in it
 #    is exempt.
 ok "checking a same-run pair through an explicit --against" check --project "$R" \
   --id probe --against head --run plan-1
-said 'CHECK=refused' "--against was given the same-run exemption"
-said $'COLLISION\thead\tpath\tapp/shared.rb' "--against did not report the overlap it was handed"
+said 'CHECK=clear' "--against refused on a path overlap"
+said $'OVERLAP\thead\tpath\tapp/shared.rb' "--against did not report the overlap it was handed"
 
-# `check` never reports clear where `claim` would refuse. Run-less it is
-#    conservative; with `--run` it agrees with `claim --run` exactly.
+# Run-less, `check` cannot attribute an overlap to the asking run; with `--run`
+#    it agrees with `claim --run` exactly.
 ok "checking without a run" check --project "$R" --id probe
-said 'CHECK=refused' "a run-less check passed over an overlap it cannot attribute"
-said $'COLLISION\thead\tpath\tapp/shared.rb' "a run-less check did not name the overlap"
+said 'CHECK=clear' "a run-less check refused on a path overlap"
+said $'OVERLAP\thead\tpath\tapp/shared.rb' "a run-less check did not name the overlap"
 ok "checking with the run that holds the overlap" check --project "$R" --id probe --run plan-1
 said 'CHECK=clear' "check --run disagreed with what claim --run would grant"
-said $'EXEMPT\thead\tpath\tapp/shared.rb' "check --run did not name the overlap it passed over"
+said $'EXEMPT\thead\tpath\tapp/shared.rb' "check --run did not name its own overlap"
 ok "checking a resource collision with its own run" check --project "$R" --id both-b --run plan-1
 said 'CHECK=refused' "check --run reported clear for a pair claim --run refuses"
 
-# An undeclared `touches` on either side keeps refusing, same run or not: an
-# unknown write set is not a path overlap and inherits nothing from the argument
-# the exemption rests on. Its own to-do list, so the unknown record cannot make the
-# checks above refuse for a reason they were not testing.
+# An undeclared `touches` refuses nothing and reports nothing: it says nothing
+# about where a run will work.
 R="$WORK/same-run-unknown"
 new_repo "$R"
 mkq silent
 mkq vague --touches 'app/vague.rb'
 mkq later --touches 'app/later.rb'
-refused "claiming a same-run item that declares no touches" claim --project "$R" \
-  --id silent --run plan-1
-said 'silent declares no touches' "an item with unknown writes was claimable by its own run"
-ok "claiming an item that later loses its touches" claim --project "$R" --id vague --run plan-1
-ok "clearing the held item's touches" mark --project "$R" --id vague --run plan-1 --touches ''
-refused "claiming against a same-run item whose writes are unknown" claim --project "$R" \
-  --id later --run plan-1
-said $'COLLISION\tvague\tunknown' \
-  "a same-run item with no touches was exempted through the unknown branch"
+ok "claiming an item that declares no touches" claim --project "$R" --id silent --run plan-1
+said 'CLAIM=held' "an item with no touches could not be claimed"
+said 'TOUCHES=' "the claim did not report the empty write set"
+ok "claiming an item that later loses its touches" claim --project "$R" --id vague --run plan-2
+ok "clearing the held item's touches" mark --project "$R" --id vague --run plan-2 --touches ''
+ok "claiming beside a held item whose writes are unknown" claim --project "$R" \
+  --id later --run plan-3
+didnt_say 'COLLISION' "a held item with no touches refused its neighbour"
 
 # One run string, two worktrees: two repositories whose instructions declare
 #    one to-do-list root meet in one to-do list, and the run string alone cannot separate
@@ -883,13 +882,15 @@ is TODO_ROOT "$QROOT" "the two trees did not resolve to one to-do-list root"
 ok "claiming from the first tree" claim --project "$WORK/tree-one" --id shared-head --run 2026-08-31-x
 has "$QROOT/items/shared-head.md" "claimed_in: $WORK/tree-one" \
   "the claim did not record which of the two trees it came from"
-refused "claiming the same run's overlap from another worktree" claim \
+ok "checking the same run's overlap from another worktree" check \
   --project "$WORK/tree-two" --id shared-tail --run 2026-08-31-x
-said $'COLLISION\tshared-head\tpath\tapp/shared.rb' \
-  "one run string in two worktrees passed its own overlap"
+said $'OVERLAP\tshared-head\tpath\tapp/shared.rb' \
+  "one run string in two worktrees was treated as one run"
+didnt_say 'EXEMPT' "a run string from another worktree was exempted"
 ok "claiming the same run's overlap from the worktree that holds it" claim \
   --project "$WORK/tree-one" --id shared-tail --run 2026-08-31-x
 said 'CLAIM=held' "the claiming worktree was refused its own overlap"
+said $'EXEMPT\tshared-head\tpath\tapp/shared.rb' "the holding worktree's own overlap was not exempted"
 # The holder gate reads the same pair the exemption does: the run string alone
 # does not make a re-claim the holder's own.
 refused "re-claiming a held item from another worktree under the same run string" claim \
@@ -946,15 +947,11 @@ ok "declaring the root already in use" init --project "$D"
 is DECLARED_TODO - "the root already in use was reported as a passed-over declaration"
 
 # Pickup is where the write set gets declared: filing stays free, and the run
-# that has just read the item fills the field the collision check depends on.
+# that has just read the item fills the field other runs' overlap lines read.
 P="$WORK/pickup"
 new_repo "$P"
 ok "filing an item with no write set" add --project "$P" "${PK[@]}" --id vague-pickup \
   --claim 'filed in one sentence' --source s
-refused "claiming an item that still declares no write set" claim \
-  --project "$P" --id vague-pickup --run pick-1
-said 'declares no touches' "the refusal did not name the empty field"
-said '--touches' "the refusal did not name the way out"
 ok "declaring the write set on the claim" claim --project "$P" --id vague-pickup \
   --run pick-1 --touches 'app/a.rb,app/b.rb' --holds 'port-block'
 said 'CLAIM=held' "declaring a write set at pickup did not take the item"
@@ -963,12 +960,12 @@ has "$P/pln/items/vague-pickup.md" 'touches: [app/a.rb, app/b.rb]' \
   "the claim did not write the declared write set to the record"
 has "$P/pln/items/vague-pickup.md" 'holds: [port-block]' \
   "the claim did not write the declared resources to the record"
-# What was declared at pickup is what the next claim is checked against.
+# What was declared at pickup is what the next claim is compared against.
 ok "filing an overlapping second item" add --project "$P" "${PK[@]}" --id vague-overlap \
   --claim 'overlaps the first' --source s --touches 'app/b.rb' --distinct-from vague-pickup
-refused "claiming an item that overlaps a set declared at pickup" claim \
+ok "checking an item that overlaps a set declared at pickup" check \
   --project "$P" --id vague-overlap --run pick-2
-said $'COLLISION\tvague-pickup\tpath\tapp/b.rb' \
+said $'OVERLAP\tvague-pickup\tpath\tapp/b.rb' \
   "a write set declared at pickup was not compared against the next claim"
 
 # An item nobody holds ends at its path, and a record written before
@@ -1244,11 +1241,11 @@ ok "filing the item that wants the living run's path" add --project "$WORK/live-
 ok "the second tree taking both items" claim --project "$WORK/live-two" --id held-by-gone --run 2026-08-27-two
 ok "the second tree taking the other item" claim --project "$WORK/live-two" --id held-by-living --run 2026-08-27-two
 
-# While both holders are live, both refuse. This is the property the liveness
-# test must not cost: a run that is still going keeps its paths.
-refused "claiming across a live holder's declared path" claim --project "$WORK/live-one" \
+# While both holders are live, both are reported. This is the property the
+# liveness test must not cost: a run that is still going keeps its paths.
+ok "checking across a live holder's declared path" check --project "$WORK/live-one" \
   --id wants-same-path --run 2026-08-27-one
-said $'COLLISION\theld-by-gone\tpath\tapi/shared.ts' "a live holder's path overlap was not refused"
+said $'OVERLAP\theld-by-gone\tpath\tapi/shared.ts' "a live holder's path overlap was not reported"
 
 rm -rf "$WORK/live-two"
 
@@ -1260,8 +1257,8 @@ ok "claiming across a holder whose worktree is gone" claim --project "$WORK/live
   --id wants-same-path --run 2026-08-27-one
 said $'DEAD_HOLDER\theld-by-gone\t2026-08-27-two\t'"$WORK/live-two" \
   "a claim whose worktree is gone was not reported as a dead holder"
-said 'CHECK=clear' "a dead holder's declared paths still refused a live run"
-didnt_say $'COLLISION\theld-by-gone' "a dead holder's paths were compared anyway"
+said 'CHECK=clear' "a dead holder's declared paths refused a live run"
+didnt_say $'OVERLAP\theld-by-gone' "a dead holder's paths were compared anyway"
 
 # `check` is advisory and may be conservative, never disagree: what it reports is
 # what `claim` would do.
@@ -1298,8 +1295,7 @@ has "$LROOT/items/wrong-steal.md" 'claimed_by: 2026-08-27-five' \
 # answer, so the liveness skip is not applied to it.
 ok "checking against a named set that includes a dead holder's item" check \
   --project "$WORK/live-one" --id wants-living-path --against held-by-living
-said 'CHECK=refused' "a named set carrying a dead holder's item did not refuse"
-said $'COLLISION\theld-by-living\tpath\tapi/living.ts' \
+said $'OVERLAP\theld-by-living\tpath\tapi/living.ts' \
   "a caller-named set was filtered by holder liveness instead of honored verbatim"
 
 # ─── giving an item back ──────────────────────────────────────────────────────
@@ -1479,29 +1475,17 @@ ok "taking the older-shape record back with --steal" claim --project "$WORK/live
   --id old-shape --run 2026-08-27-fresh --steal 2026-08-27-one
 said 'STOLEN_FROM=2026-08-27-one' "a record naming no worktree was not moved by --steal"
 
-# `UNKNOWN` is pln's word for a write set nobody has established, and
-# `pln-scheduler` reads it as a lease overlapping everything. Read as a literal
-# path it contains nothing and nothing contains it, so it would be reported
-# parallel-safe against the whole store — making the honest placeholder strictly
-# more permissive than declaring nothing at all.
+# `UNKNOWN` is pln's word for a write set nobody has established. It is not a
+# path, so it overlaps nothing in either direction and refuses nothing.
 ok "filing an item whose write set is recorded as unknown" add --project "$WORK/live-one" "${PK[@]}" \
   --id writes-unknown --claim 'write set not established' --source s --touches 'UNKNOWN'
 ok "checking an item whose write set is UNKNOWN" check --project "$WORK/live-one" \
   --id writes-unknown --against held-by-living
-said 'CHECK=refused' "an UNKNOWN write set was reported parallel-safe"
-said 'writes-unknown declares an unknown write set' \
-  "an UNKNOWN write set was not reported as unknown"
-ok "checking against an item whose write set is UNKNOWN" check --project "$WORK/live-one" \
-  --id held-by-living --against writes-unknown
-said 'CHECK=refused' "an item with an UNKNOWN write set did not refuse whoever compared against it"
-said 'writes-unknown declares an unknown write set' \
-  "an UNKNOWN write set was treated as a path that collides with nothing"
-refused "claiming an item whose write set is UNKNOWN" claim --project "$WORK/live-one" \
+said 'CHECK=clear' "an UNKNOWN write set refused"
+didnt_say 'OVERLAP' "an UNKNOWN write set was read as a path"
+ok "claiming an item whose write set is UNKNOWN" claim --project "$WORK/live-one" \
   --id writes-unknown --run 2026-08-27-one
-said '--touches' "the refusal did not name the way out"
-ok "replacing the unknown write set on the claim" claim --project "$WORK/live-one" \
-  --id writes-unknown --run 2026-08-27-one --touches 'api/known.ts'
-said 'CLAIM=held' "declaring a real write set over UNKNOWN did not take the item"
+said 'CLAIM=held' "an item with an UNKNOWN write set could not be claimed"
 
 # ─── staleness reports a gone holder off the days clock ───────────────────────
 # Age is a guess about whether a run is still going; an absent worktree is an
@@ -1540,11 +1524,11 @@ for tree in roll-one roll-two; do
   printf 'pln-todo: %s\n' "$RROOT" > "$WORK/$tree/CLAUDE.md"
 done
 ok "filing the item that will block" add --project "$WORK/roll-one" "${PK[@]}" --id roll-blocker \
-  --claim 'holds the contested path' --source s --touches 'api/contested.ts'
+  --claim 'holds the contested resource' --source s --touches 'api/contested.ts' --holds 'prod-deploy'
 ok "filing the item that will be refused" add --project "$WORK/roll-one" "${PK[@]}" --id roll-subject \
   --claim 'declares on the claim and is refused' --source s --touches 'api/own.ts' --holds 'own-lock'
 ok "the other tree taking the blocker" claim --project "$WORK/roll-two" --id roll-blocker --run 2026-08-27-live
-refused "declaring a colliding write set on a claim" claim --project "$WORK/roll-one" \
+refused "declaring a colliding resource on a claim" claim --project "$WORK/roll-one" \
   --id roll-subject --run 2026-08-27-mine --touches 'api/contested.ts,api/extra.ts' --holds 'prod-deploy'
 has "$RROOT/items/roll-subject.md" 'touches: [api/own.ts]' \
   "a refused claim kept the write set it declared on the way in"
@@ -1553,7 +1537,7 @@ has "$RROOT/items/roll-subject.md" 'holds: [own-lock]' \
 hasnt "$RROOT/items/roll-subject.md" 'claimed_by:' "a refused claim recorded a holder"
 # The declaration is not lost when the claim succeeds — that is what it is for.
 ok "declaring a clear write set on a claim" claim --project "$WORK/roll-one" --id roll-subject \
-  --run 2026-08-27-mine --touches 'api/own.ts,api/second.ts'
+  --run 2026-08-27-mine --touches 'api/own.ts,api/second.ts' --holds 'own-lock'
 has "$RROOT/items/roll-subject.md" 'touches: [api/own.ts, api/second.ts]' \
   "a successful claim did not keep the write set it declared"
 
@@ -2086,10 +2070,11 @@ ok "claiming the wide forecast" claim --project "$R" --id forecast --run run-a
 ok "filing a neighbor in the forecast's directory" add --project "$R" "${PK[@]}" --id neighbor --claim neighbor \
   --source s --touches 'spec/services/billing_spec.rb' --distinct-from forecast
 ok "checking the neighbor before anything landed" check --project "$R" --id neighbor --run run-b
-said 'CHECK=refused' "the wide forecast did not refuse its neighbor before the narrowing"
+said $'OVERLAP\tforecast\tpath\tspec/services/billing_spec.rb' \
+  "the wide forecast was not reported to its neighbor before the narrowing"
 
-# Nothing committed yet: an empty answer would read as an unknown write set and
-# collide with everything, so the forecast stands and the rest of the mark lands.
+# Nothing committed yet: an empty answer would erase what the run said it would
+# write, so the forecast stands and the rest of the mark lands.
 cp "$R/pln/items/forecast.md" "$WORK/forecast.before"
 ok "marking from an empty diff" mark --project "$R" --id forecast --run run-a --state '[-]' --touches-from-diff "$B"
 is TOUCHES_FROM_DIFF empty "an empty diff was not reported"
@@ -2131,13 +2116,13 @@ has "$R/pln/items/forecast.md" \
   "touches is not exactly what the commits changed, rename sides and undeclared write included"
 hasnt "$R/pln/items/forecast.md" 'uncommitted.rb' "uncommitted work reached the write set"
 has "$R/pln/items/forecast.md" 'claimed_by: run-a' "narrowing the write set dropped the holder"
-ok "claiming the neighbor once the forecast is narrowed" claim --project "$R" --id neighbor --run run-b
-is CLAIM held "the neighbor was still refused on a path nothing changed"
+ok "checking the neighbor once the forecast is narrowed" check --project "$R" --id neighbor --run run-b
+didnt_say 'OVERLAP' "the neighbor was still told of a path nothing changed"
 
 ok "filing an item that writes a landed path" add --project "$R" "${PK[@]}" --id real-overlap --claim real-overlap \
   --source s --touches 'app/one.rb' --distinct-from forecast
 ok "checking against a path that really landed" check --project "$R" --id real-overlap --run run-b
-said $'COLLISION\tforecast\tpath\tapp/one.rb' "a path that really landed stopped colliding"
+said $'OVERLAP\tforecast\tpath\tapp/one.rb' "a path that really landed stopped being reported"
 
 # A base the branch has been rebased over: only the branch's own paths count.
 git -C "$R" checkout -q -b upstream "$B"
@@ -2198,31 +2183,25 @@ is CLAIM held "the other holder's re-claim was refused"
 ok "B restating the write set it holds" claim --project "$OB" --id own-item-b --run run-b --touches 'app/b.rb'
 is CHECK own-hold "restating a held write set was treated as a new declaration"
 
-cp "$QROOT/items/own-item-b.md" "$WORK/own-b.before"
-refused "B declaring a different write set onto A's path" claim --project "$OB" --id own-item-b --run run-b \
+ok "B declaring a different write set onto A's path" claim --project "$OB" --id own-item-b --run run-b \
   --touches 'app/b.rb,app/c.rb,app/'
-said $'COLLISION\town-item-a\tpath' "a new declaration on a held item was not checked"
-cmp -s "$QROOT/items/own-item-b.md" "$WORK/own-b.before" || fail "a refused new declaration changed the held record"
-refused "B naming --against" claim --project "$OB" --id own-item-b --run run-b --against own-item-a
-said 'CLAIM=refused' "--against was not honored verbatim on a held item"
-ok "B asking through --against" check --project "$OB" --id own-item-b --run run-b --against own-item-a
-said 'CHECK=refused' "check --against was not honored verbatim on a held item"
+said $'OVERLAP\town-item-a\tpath' "a new declaration on a held item was not compared"
+has "$QROOT/items/own-item-b.md" 'touches: [app/b.rb, app/c.rb, app/]' "a new declaration was not recorded"
+ok "B naming --against" claim --project "$OB" --id own-item-b --run run-b --against own-item-a
+said $'OVERLAP\town-item-a\tpath' "--against was not honored verbatim on a held item"
 ok "asking without naming a run" check --project "$OB" --id own-item-b
-said 'CHECK=refused' "check without --run stopped reporting the overlap"
+said $'OVERLAP\town-item-a\tpath' "check without --run stopped reporting the overlap"
 
 ok "filing a third run's item" add --project "$OA" "${PK[@]}" --id own-item-c --claim c --source s \
   --touches 'app/b.rb' --distinct-from own-item-a,own-item-b
-refused "a third run claiming a path both hold" claim --project "$OA" --id own-item-c --run run-c
-said $'COLLISION\town-item-a\tpath\tapp/b.rb' "a third run was not refused on a held path"
+ok "a third run claiming a path both hold" claim --project "$OA" --id own-item-c --run run-c
+said $'OVERLAP\town-item-a\tpath\tapp/b.rb' "a third run was not told of a held path"
 refused "the same run string from another worktree" claim --project "$OA" --id own-item-b --run run-b
 said 'CLAIM=refused' "a run string from another worktree counted as the holder"
 
 ok "clearing a held item's write set" mark --project "$OB" --id own-item-b --run run-b --touches ''
-refused "re-claiming a held item whose write set is empty" claim --project "$OB" --id own-item-b --run run-b
-said 'own-item-b declares no touches' "an empty write set was excused by holding the item"
-ok "marking a held item's write set unknown" mark --project "$OB" --id own-item-b --run run-b --touches 'UNKNOWN'
-refused "re-claiming a held item whose write set is unknown" claim --project "$OB" --id own-item-b --run run-b
-said 'own-item-b declares an unknown write set' "an unknown write set was excused by holding the item"
+ok "re-claiming a held item whose write set is empty" claim --project "$OB" --id own-item-b --run run-b
+is CHECK own-hold "a holder's re-claim of an item with no write set was decided again"
 
 # ─── a path every change writes is the repository's to declare ────────────────
 R="$WORK/shared"
@@ -2235,13 +2214,12 @@ refused "filing a second item on the version file with nothing declared" add --p
 said $'NEAR\tbump-a\ttouches:VERSION' "an undeclared version file was not a relation"
 mks bump-b --touches 'VERSION,app/b.rb' --distinct-from bump-a
 ok "checking two bumps with nothing declared" check --project "$R" --id bump-b --against bump-a
-said $'COLLISION\tbump-a\tpath\tVERSION' "with nothing declared a version file stopped colliding"
+said $'OVERLAP\tbump-a\tpath\tVERSION' "with nothing declared a version file stopped overlapping"
 
 printf '# Project\n\npln-shared-paths: VERSION, `docs/CHANGELOG.md`, ./changes/\n' > "$R/CLAUDE.md"
 ok "checking two bumps once declared" check --project "$R" --id bump-b --against bump-a
-said 'CHECK=clear' "a declared path still refused"
 said $'SHARED\tbump-a\tpath\tVERSION' "a passed-over overlap was not printed"
-didnt_say 'COLLISION' "a declared path still printed a collision"
+didnt_say 'OVERLAP' "a declared path still printed an overlap"
 ok "claiming on a declared path" claim --project "$R" --id bump-a --run run-a
 ok "claiming the other bump beside it" claim --project "$R" --id bump-b --run run-b
 is CLAIM held "a declared path refused a claim"
@@ -2250,19 +2228,19 @@ didnt_say $'\tbump-b\ttouches:' "a declared path still counted as a relation"
 mks bump-c --touches 'VERSION,app/c.rb'
 said 'INDEX_LINE=' "a declared path alone refused an add as near"
 
-# Only the declared path is passed over, and a holder's directory still claims
+# Only the declared path is passed over, and a holder's directory still overlaps
 # everything else beneath it.
 mks whole-docs --touches 'docs/' --distinct-from bump-c
 mks log-only --touches 'docs/CHANGELOG.md'
 mks guide --touches 'docs/guide.md' --distinct-from whole-docs
 ok "a declared file under a holder's directory" check --project "$R" --id log-only --against whole-docs
-said 'CHECK=clear' "a declared file under a directory was refused"
+didnt_say 'OVERLAP' "a declared file under a directory was reported"
 ok "another file under a holder's directory" check --project "$R" --id guide --against whole-docs
-said $'COLLISION\twhole-docs\tpath\tdocs/guide.md' "a declaration opened the rest of the directory"
+said $'OVERLAP\twhole-docs\tpath\tdocs/guide.md' "a declaration opened the rest of the directory"
 mks fragment-a --touches 'changes/one.md'
 mks fragment-b --touches 'changes/one.md'
 ok "beneath a declared directory" check --project "$R" --id fragment-b --against fragment-a
-said 'CHECK=clear' "a path beneath a declared directory was refused"
+didnt_say 'OVERLAP' "a path beneath a declared directory was reported"
 
 # Holds name resources, not paths, and a declaration says nothing about them.
 mks slot-a --touches 'VERSION' --holds 'VERSION'

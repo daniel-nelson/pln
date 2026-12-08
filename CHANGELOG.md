@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.145.0 — 2026-12-08
+
+### Changed
+
+- **Overlapping file paths no longer stop a run from taking a to-do item.** Two runs that declare the same file or folder now both get their claims. `claim` and `check` print an `OVERLAP` line naming the other item and the path, so each run knows where the other is working. Each run works on its own branch, and two edits to one file meet when the second branch takes in the first, where `/pln-pr` already sends a changed diff back through review and verification. Observed: a run declared all of `docs/` because the repository asks for a docs line in every PR. It wrote nothing there, and another run that needed one file in `docs/` could not start. Two runs still cannot hold the same item, and a shared `holds` resource such as a staging deploy still refuses. An item with no declared paths, or `UNKNOWN`, can now be claimed, and it reports no overlaps.
+
 ## 1.144.0 — 2026-12-07
 
 ### Changed

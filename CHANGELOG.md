@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.144.0 — 2026-12-07
+
+### Changed
+
+- **The merge and the deploy are never filed as deployment steps, and the closing line names the steps that are.** Observed: a closing list began "1. Merge the PR." and ended "Tell me as you finish each one, and I'll check it off." That read as though the merge was on the to-do list too, when only step 2 had been filed. The line now names the filed steps by number, for example "Step 2 is on your to-do list; tell me when it's done, and I'll check it off." A deploy was also filed whenever it was a step the user took by hand; now neither it nor the merge ever is.
+
 ## 1.143.0 — 2026-12-07
 
 ### Added

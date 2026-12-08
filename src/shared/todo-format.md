@@ -115,7 +115,7 @@ Urgency does not touch membership. The flag decides where an item's one line ren
 
 ### Required deployment steps
 
-A step only a person can take once a PR has merged — a deploy, a console command, an infrastructure apply — is filed with `--kind deploy-step --pr <PR URL>`, and the record carries `kind: deploy-step` and `pr:`. It is not urgent work and not a follow-up: urgency says how soon, and this says who acts and when it comes due. Who files them, and when, is in the closing rules for the user's own steps.
+A step only a person can take once a PR has merged and deployed — a console command, an infrastructure apply, a config value — is filed with `--kind deploy-step --pr <PR URL>`, and the record carries `kind: deploy-step` and `pr:`. The merge and the deploy themselves are never filed. It is not urgent work and not a follow-up: urgency says how soon, and this says who acts and when it comes due. Who files them, and when, is in the closing rules for the user's own steps.
 
 - **They render first**, under `## Required deployment steps`, one PR after another and each PR's steps in id order, every line ending with its PR's URL. `list` reports `DEPLOY_STEPS_OPEN=`.
 - **No run claims one.** `claim` refuses it: the work is a person's, and a run holding it would read as someone doing it.

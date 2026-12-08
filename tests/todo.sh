@@ -115,10 +115,10 @@ is MIGRATION_OFFERED none "a fresh to-do list reported a migration offer"
 [ -d "$R/pln/items" ] || fail "init created no live-item directory"
 
 # The header sentinel is the first line, exactly, and it is what every other
-# reader keys on — pln-scheduler and pln-simplify identify a to-do-list root by
-# it. It and the `queue-root:` header key keep their older spelling on purpose:
-# they are a format version and a machine-read field, never printed to anyone,
-# and renaming either would strand both guards and root resolution against every
+# reader keys on — pln-scheduler identifies a to-do-list root by it. It and the
+# `queue-root:` header key keep their older spelling on purpose: they are a
+# format version and a machine-read field, never printed to anyone, and
+# renaming either would strand the dirty-tree guard and root resolution against every
 # list already on disk.
 [ "$(sed -n 1p "$R/pln/TO-DO.md")" = '<!-- pln-queue v1' ] \
   || fail "the index does not open with the '<!-- pln-queue v1' sentinel"

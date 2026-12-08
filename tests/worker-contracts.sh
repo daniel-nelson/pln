@@ -1295,10 +1295,8 @@ for host in claude codex; do
   # bin/pln-generate resolves pln:include only in src/**/*.core.md, so none of
   # the three can share one fragment with the worker contract or with each
   # other. The first pass at this fix reached /pln-pr alone; /pln and
-  # /pln-simplify went on treating a refusal as a plain verification failure,
-  # and /pln-simplify additionally deleted the unpublished candidate ref on
-  # one — destroying the run's own work over a permissions problem that said
-  # nothing about the tree. Each condition is asserted separately, the way the
+  # /pln-simplify went on treating a refusal as a plain verification failure.
+  # Each condition is asserted separately, the way the
   # /pln-pr copy above is, because one presence check per file would prove only
   # that each holds a single literal this script names.
   finish_ship="$WORK/$host/phases/pln/finish-ship.md"
@@ -1359,13 +1357,11 @@ for host in claude codex; do
   # failure clauses stay exactly as consequential as they were for a real one.
   has "$finish_step7" 'A command the environment refused reported nothing about the tree and is not itself a new item' \
     "$host /pln Step 7 turns a refusal into a new item the way it does a real failure"
-  has "$verify_steps" 'delete only the named unpublished candidate ref' \
-    "$host /pln-simplify no longer isolates a candidate that genuinely failed"
+  has "$verify_steps" 'On failure, record the failure in `PLAN.md` and stop' \
+    "$host /pln-simplify no longer stops on a candidate that genuinely failed"
   has "$verify_steps" 'A refusal is not that failure and this step does not run on one' \
-    "$host /pln-simplify deletes the candidate ref over an environment refusal"
-  has "$verify_steps" 'Keep the candidate ref.' \
-    "$host /pln-simplify no longer keeps the candidate ref through a refusal"
-  has "$verify_steps" 'the candidate ref stays where it is, unpublished and unmerged' \
+    "$host /pln-simplify treats an environment refusal as a failed verification"
+  has "$verify_steps" 'the run records an incomplete gauntlet and stops' \
     "$host /pln-simplify does not say what becomes of a refusal that is never cleared"
 
   for file in "$WORK/$host/SKILL.md" "$WORK/$host/phases/pln/"*.md; do

@@ -1233,15 +1233,17 @@ for host_out in "$real_c" "$real_x"; do
   done
   has "$host_out/phases/pln-simplify/map-synthesize.md" "$host_out/phases/pln/outline.md" \
     'pln-simplify duplicated plan placement or the outline checkpoint'
-  has "$router" 'bin/pln-simplify status --repo <root>' \
-    'pln-simplify router lost its cadence-status consumer'
   verify_record="$host_out/phases/pln-simplify/verify-record.md"
-  has "$verify_record" 'unpublished candidate ref' \
-    'pln-simplify verification no longer isolates failed candidates'
-  has "$verify_record" 'candidate HEAD still equals the tested commit' \
-    'pln-simplify verification lost its unchanged-branch integration boundary'
-  has "$verify_record" 'bin/pln-simplify marker' \
-    'pln-simplify verification lost deterministic marker construction'
+  has "$verify_record" 'verify HEAD still equals the tested commit' \
+    'pln-simplify verification lost its unchanged-HEAD boundary'
+  has "$verify_record" 'Do not revert, amend, or rewrite the simplification commits' \
+    'pln-simplify verification can discard the work it failed to verify'
+  # 1.146.0 removed the simplification cadence and its marker. Nothing ships
+  # the helper, so a build that names it is an instruction to run a missing file.
+  for built in "$host_out"/SKILL.md "$host_out"/*/SKILL.md "$host_out"/phases/*/*.md; do
+    hasnt "$built" 'bin/pln-simplify' "$built names the removed simplification-cadence helper"
+    hasnt "$built" 'PLN-SIMPLIFY-V1' "$built names the removed simplification marker"
+  done
 done
 
 # The to-do-location flow is one source per host, included by both skills — a
@@ -2365,14 +2367,6 @@ for root in "$real_c" "$real_x"; do
   has "$ship" '`infrastructure`, `flaky`, `permission`, or `code`' "$ship edits before classifying CI failure"
   has "$ship" 'not exactly subsumed by the required CI checks' "$ship lost local gauntlet complement coverage"
   has "$ship" 'tree/command/environment/candidate hashes' "$ship lost exact-final-candidate evidence"
-  has "$scope" 'bin/pln-simplify' "$scope lost the cadence enforcement consumer"
-  has "$scope" 'consume it when the run reaches `complete` or deliberately stops' \
-    "$scope lost freshness-bypass lifetime enforcement"
-  has "$ship" 'pln-simplify" propagate' "$ship lost PR-body marker propagation"
-  has "$ship" 'requires its content fingerprint to prove the resolved HEAD' \
-    "$ship can propagate a marker invalidated by candidate mutation"
-  has "$ship" 'consume any recorded simplification freshness bypass' \
-    "$ship can reuse a completed run's freshness bypass"
   has "$finish" 'bin/pln-assurance fingerprint' "$finish lost exact pln verification identity"
   case "$root" in *real-codex*) prcmd='$pln-pr' ;; *) prcmd='/pln-pr' ;; esac
   has "$finish" "self-hosts \`$prcmd\`" "$finish lost the narrow self-hosting exception for pln-pr"

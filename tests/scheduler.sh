@@ -418,17 +418,14 @@ hasnt "$hold_ready" $'READY\t3\t' \
 
 # ─── pln's own to-do list is not the user's uncommitted work ──────────────────
 # A door that files mid-run writes an untracked detail file and rewrites a
-# possibly-tracked index. Both trip the guards that protect user-owned bytes, so
-# a filing into a committed to-do list would destroy the run it fired from — and
-# /pln-simplify's own Step 1 would create the dirt its marker step then refuses.
-# So the guards skip the list's own paths: the index, its live directory and its
+# possibly-tracked index. Both trip the guard that protects user-owned bytes, so
+# a filing into a committed to-do list would destroy the run it fired from.
+# So the guard skips the list's own paths: the index, its live directory and its
 # archive beneath a root that actually holds one, never the root itself. Both
 # name sets are recognized, because 1.59.0 renamed the files and a repository pln
 # has not touched since still carries the older ones.
 TODO_BIN="$REPO_DIR/bin/pln-todo"
-SIMPLIFY="$REPO_DIR/bin/pln-simplify"
 [ -x "$TODO_BIN" ] || fail "missing executable to-do-list helper: $TODO_BIN"
-[ -x "$SIMPLIFY" ] || fail "missing executable simplify helper: $SIMPLIFY"
 export PLN_TODO_DATE=2026-08-27
 
 todo_case() { # todo_case <name>  → prints the repo dir, leaves plan state beside it
@@ -453,7 +450,7 @@ todo_baseline() { # todo_baseline <dir>
     --source-head "$(git -C "$d/repo" rev-parse HEAD)" \
     --dirty-snapshot "$d/plan/dirty.tsv" --repo-mode git >/dev/null
 }
-# The two guards, run together: nothing the to-do list wrote may reach either.
+# The guard: nothing the to-do list wrote may reach it.
 todo_guards_pass() { # todo_guards_pass <dir> <description>
   local d="$1" what="$2"
   "$SCHEDULER" snapshot --repo "$d/repo" --out "$d/plan/after.tsv" >/dev/null
@@ -463,9 +460,6 @@ todo_guards_pass() { # todo_guards_pass <dir> <description>
     --manifest "$d/plan/run-manifest.tsv" --allow-items - > "$d/plan/check.out" \
     || fail "$what: a to-do-list write failed check-dirty"
   has "$d/plan/check.out" 'DIRTY_STATE=unchanged' "$what: check-dirty did not report an unchanged tree"
-  "$SIMPLIFY" marker --repo "$d/repo" --completed 2026-08-27T00:00:00Z > "$d/plan/marker.out" \
-    || fail "$what: a to-do-list write failed the simplification marker's clean-tree gate"
-  has "$d/plan/marker.out" 'PLN-SIMPLIFY-V1 completed=' "$what: no marker line was produced"
 }
 
 # Answer (a) — committed in the repository, at the default project root. Both
@@ -529,8 +523,8 @@ has "$d/plan/add.out" "TODO_ROOT=$outside_root" 'this case did not resolve outsi
 todo_guards_pass "$d" 'a to-do list outside the repository'
 
 # An un-migrated list — the older file names, hand-built, because after 1.59.0
-# the helper itself can no longer produce one: it renames what it finds. Both
-# guards still have to know it, since the dirty-state protection runs in a
+# the helper itself can no longer produce one: it renames what it finds. The
+# guard still has to know it, since the dirty-state protection runs in a
 # repository whose list pln has not touched since the rename. The new-name half
 # of this is the helper-written fixtures above, which now write the new names.
 d="$(todo_case legacy)"
@@ -546,7 +540,7 @@ todo_guards_pass "$d" 'an un-migrated to-do list under the older file names'
 # The scoping, and it is the load-bearing half: a bare top-level index, live
 # directory or archive — under either name set — is *not* excluded. Were it, a
 # to-do-list root at the repository top level would disable dirty-state
-# accounting and the clean-tree gate for every user-owned change in the
+# accounting for every user-owned change in the
 # repository — which is worse than the failure the exclusion exists to fix, and
 # is why no to-do-list root is ever the top level.
 d="$(todo_case toplevel)"
@@ -573,10 +567,5 @@ if "$SCHEDULER" check-dirty --repo "$d/repo" --snapshot "$d/plan/dirty.tsv" \
   --manifest "$d/plan/run-manifest.tsv" --allow-items - >"$WORK/out" 2>"$WORK/err"; then
   fail 'a repository-top-level to-do list disabled check-dirty for the whole repository'
 fi
-if "$SIMPLIFY" marker --repo "$d/repo" --completed 2026-08-27T00:00:00Z \
-  >"$WORK/out" 2>"$WORK/err"; then
-  fail 'a repository-top-level to-do list disabled the simplification clean-tree gate'
-fi
-has "$WORK/err" 'clean non-ignored tree' 'the marker refused without naming the clean-tree requirement'
 
 echo "OK"

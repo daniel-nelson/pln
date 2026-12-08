@@ -182,7 +182,7 @@ Work enters through four doors, and every one of them ends in the same call: `{{
 
 **3. The mid-implementation discovery.** An item worker that finds work outside its item's scope returns it in its result; the **coordinator** files it at the checkpoint. Workers never write the to-do list themselves — the same rule that keeps them out of `PLAN.md` and the run manifest, and for the same reason: one writer, so two concurrent workers cannot both file the same discovery under two ids.
 
-**4. The recurring cadence.** A `{{PLN_SIMPLIFY_CMD}}` map produces bounded candidates, and the ones this run is not taking — struck at the outline checkpoint, or left behind by a run that stops there — are filed rather than ending with the run. `source` names the map. Its own cadence marker is the precedent: an assessment is only worth repeating if what it found outlives it.
+**4. The simplification map.** A `{{PLN_SIMPLIFY_CMD}}` map produces bounded candidates, and the ones this run is not taking — struck at the outline checkpoint, or left behind by a run that stops there — are filed rather than ending with the run. `source` names the map.
 
 The doors differ only in what triggers them. What each one files and where it lands is the format above.
 

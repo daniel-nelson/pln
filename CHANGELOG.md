@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.146.0 — 2026-12-08
+
+### Removed
+
+- **pln no longer reminds you to run `/pln-simplify`.** Observed: every `/pln` close and `/pln-pr` run in this repository reported "never simplified", and the to-do item it filed sat unacted on. A commit count is a guess at when someone else's repository needs a simplification pass, and planning, implementation and both reviews already check new work for duplicated owners and unneeded surface. `/pln`'s close no longer files a `simplification-cadence` item. `/pln-pr` no longer checks cadence, stops on an `overdue` required policy, or asks for a freshness bypass. Its PR descriptions no longer carry a `PLN-SIMPLIFY-V1` line. `bin/pln-simplify` and `.pln-simplify-policy` are gone, and an existing policy file is ignored. An old `simplification-cadence` item on a to-do list can be archived.
+- **`/pln-simplify` no longer records a marker commit.** It still maps the area, plans the bounded changes with you, implements them through `/pln`, and runs the full gauntlet once on the result. The unpublished candidate branch only existed to hold the marker commit, so the gauntlet now runs on the working branch's HEAD. A failure is recorded in `PLAN.md` and the run stops without reverting anything. A `nothing worth changing` result is recorded in `PLAN.md` with no commit. The environment-refusal rule is unchanged, except that there is no longer a candidate branch to keep.
+
 ## 1.145.0 — 2026-12-08
 
 ### Changed

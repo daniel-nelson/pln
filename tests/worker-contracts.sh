@@ -443,8 +443,14 @@ has "$interview" 'A handler that only reads, or writes the same value however of
   'item research reports every web item as an interleaving'
 # Each path's origin is what the interview reads to drop an unrequested element
 # or leave a hazard the change does not reach; the residual is what the gate shows.
-has "$interview" '`HEAD <file:line>` where the source state the assignment names already has it, or `adds <element>`' \
-  'item research no longer records where each interleaving path comes from'
+# 1.147.0: an origin is read by reach, the PR review's on_base test, so a HEAD
+# path the approach newly feeds through a config or registry entry is `adds`.
+has "$interview" '`HEAD <file:line>` where the source state the assignment names already runs that path with the input the item'"'"'s work sends it, to the same consequence, or `adds <element>`' \
+  'item research no longer records where each interleaving path comes from by reach'
+has "$interview" 'lets a new input reach it, or makes its consequence worse' \
+  'item research tags a HEAD path the approach newly feeds as HEAD'
+hasnt "$interview" 'the source state the assignment names already has it' \
+  'item research still tags an origin by whether the code exists'
 has "$interview" "preferring one the project's own tools already offer" \
   "item research no longer prefers the project's own simplest prevention"
 has "$interview" 'what it still leaves possible (or `nothing`) beside the complete prevention and what that one adds' \
@@ -622,6 +628,14 @@ has "$pr_merge" "builds the reproduction's own input" \
   'PR merge can call a finding pre-existing on a base failure reached by a different input'
 has "$pr_merge" 'in scope even though the base fails the same way' \
   'PR merge lets a fix branch exclude the defect it set out to fix'
+# 1.147.0: planning files a race on the same test, wherever the code sits, and
+# keeps the same exception for the race the item sets out to fix.
+hasnt "$REPO_DIR/src/phases/pln/interview.core.md" 'adds or edits none of the code on them' \
+  'interview still keeps a race on code the approach edits, which the PR review files'
+has "$REPO_DIR/src/phases/pln/interview.core.md" 'whether or not the approach edits the code on those paths' \
+  'interview does not file a pre-existing race on code the approach edits'
+has "$REPO_DIR/src/phases/pln/interview.core.md" 'except a race the item sets out to fix, which you show by quoting the `PLAN.md` line that names it' \
+  'interview files the race an item sets out to fix'
 has "$pr_merge" 'gets no repair key' 'PR merge can queue a pre-existing defect for repair'
 has "$pr_merge" "the envelope's \`pre_existing\` field" \
   'PR merge envelope no longer names pre-existing findings for filing'

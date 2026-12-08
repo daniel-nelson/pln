@@ -1003,6 +1003,8 @@ for host in claude codex; do
     "$host reviewer brief does not ask a race finding for its cheapest prevention"
   has "$WORK/$host/phases/pln-pr/fix.md" "$race_smaller" \
     "$host post-fix reader brief does not ask a race finding for its cheapest prevention"
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" "$race_smaller" \
+    "$host CI and final-gauntlet race classifier does not ask for the cheapest prevention"
   has "$WORK/$host/phases/pln-pr/ship-watch.md" 'A race is judged before any fix cluster for it is dispatched' \
     "$host a CI race reaches a fix cluster without the merge's judgment"
   has "$WORK/$host/phases/pln-pr/ship-watch.md" 'A race goes to Step 9'"'"'s race judge first' \

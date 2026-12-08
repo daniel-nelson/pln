@@ -1003,6 +1003,26 @@ for host in claude codex; do
     "$host CI watch dispatch skips the race judge"
   hasnt "$WORK/$host/phases/pln-pr/ship-watch.md" 'retry loop' \
     "$host PR body still explains a hold by a fixed list of race-fix shapes"
+  # 1.147.0: a race fixed without asking is named, from the merge's record,
+  # in the PR body and as its own bullet in both closes; it is never filed.
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'So does every race fixed without asking' \
+    "$host PR body does not name a race fixed without asking"
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'written from the ledger, never from the fix worker'"'"'s account' \
+    "$host a race line is written from the fix worker's own account"
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'what it still leaves possible (`race_residual`, or `nothing`)' \
+    "$host a race line does not say what the prevention still leaves possible"
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'A race line is a disclosure, not outstanding work: nothing about it is filed' \
+    "$host a race fixed without asking is filed to the to-do list"
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'Each race fixed without asking gets its own bullet above the closing line' \
+    "$host closing message does not name races fixed without asking"
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'never folded into the `HEADS-UP:`' \
+    "$host a race fixed without asking is folded into the HEADS-UP line"
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'with the race-line bullets above them' \
+    "$host draft-hold close drops races fixed without asking"
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'post the race'"'"'s line as a PR comment, and file nothing for it' \
+    "$host a race a CI fix repaired after the body was built is not disclosed"
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'a race'"'"'s line posted as a PR comment (Step 9)' \
+    "$host CI watch dispatch does not post a CI-fixed race's line"
   # 1.92.0 recorded a fingerprint here; a digest no git command resolves would
   # make the narrowed brief a range nobody can read.
   has "$WORK/$host/phases/pln-pr/fix.md" 'that does not resolve with `git rev-parse --verify' \

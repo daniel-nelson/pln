@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.147.0 — 2026-12-08
+
+### Changed
+
+- **`/pln-pr` decides whether to fix a race by judgment, the way planning does, instead of by a fixed list.** A race in the branch's own code is fixed without asking when its repair is plainly small beside the change, goes against no deliberate design and opens no race of its own. The list it replaces, a repair that "adds no new lock, queue, table, background job or retry loop", is gone. Observed: a `/pln-pr` run held a race for its owner and kept the PR a draft, though its readers had proposed a lock inside a transaction the code already opened, because a lock was on the list. A repair that makes the race far less likely without closing it now qualifies, and the check of the fixes accepts what it was recorded as still leaving possible. A race whose only repair fails that judgment is still held and keeps the PR a draft.
+- **A small race fix is built without asking even when it adds stored state.** A prevention the review chose for a race skips the question asked before a repair that writes persisted state, and that question's timeout, even when it adds a column or a migration. It also skips the hold on findings only tests reach. Planning already takes such a prevention unasked. Every other repair still asks.
+- **A race that CI or the final test run finds gets the same judgment.** The worker that classifies the failure proposes a repair and a smaller one, and a fresh worker judges them before any fix is dispatched. A small one is built and named; anything else is held and keeps the PR a draft. Other CI failures are fixed as before.
+- **Every race fixed without asking is named in the PR body and in the closing message**, with what has to happen, the consequence, where, the repair built and what it still leaves possible. It goes under the PR body's heading for repairs built without asking, and gets its own bullet in the closing message, in both the plain close and the draft-hold close. A race fixed after the PR body was written is posted as a PR comment. None of these is filed to the to-do list. Before, a race fixed without asking was mentioned nowhere.
+- **Review readers, post-fix readers and the CI classifier name the cheapest prevention for a race.** A race finding's smaller fix is the simplest prevention the project's own tools offer, inside a transaction or statement the code already opens where there is one, with what it still leaves possible, even when it only makes the race rarer. A race is no longer held only because no reader thought of the small fix.
+- **Planning decides whether a race is the branch's by reach, as the PR review does.** A path already in the code counts as the branch's when the plan sends it a new input, through a new caller or field or a config, registry or routing entry, or makes it worse. Planning then takes a prevention or asks, instead of filing the race as someone else's. A race the change neither feeds nor worsens is filed as pre-existing even when the plan edits its code, as the PR review files it, unless the plan sets out to fix that race.
+
 ## 1.146.0 — 2026-12-08
 
 ### Removed

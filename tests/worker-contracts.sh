@@ -995,6 +995,14 @@ for host in claude codex; do
     "$host a test-only race prevention is still held or deferred"
   has "$WORK/$host/phases/pln-pr/fix.md" 'for a race finding its `race_prevention` and `race_residual`' \
     "$host fix brief does not carry the race prevention and residual"
+  # 1.147.0: a race was held because no reader thought of the small fix, a
+  # re-read inside the transaction the code already opened. Every reader, and
+  # the post-fix reader, is asked for the cheapest prevention, partial or not.
+  race_smaller='`smaller_fix` names the simplest prevention the project'"'"'s own tools offer, inside a transaction or statement the code already opens where one exists, and what it still leaves possible (or `nothing`), even when it only makes the race rarer'
+  has "$WORK/$host/phases/pln-pr/review.md" "$race_smaller" \
+    "$host reviewer brief does not ask a race finding for its cheapest prevention"
+  has "$WORK/$host/phases/pln-pr/fix.md" "$race_smaller" \
+    "$host post-fix reader brief does not ask a race finding for its cheapest prevention"
   has "$WORK/$host/phases/pln-pr/ship-watch.md" 'A race is judged before any fix cluster for it is dispatched' \
     "$host a CI race reaches a fix cluster without the merge's judgment"
   has "$WORK/$host/phases/pln-pr/ship-watch.md" 'A race goes to Step 9'"'"'s race judge first' \

@@ -574,11 +574,36 @@ has "$pr_merge" 'names what that entry says the prevention still leaves possible
   'PR merge cannot match a finding to what a taken prevention leaves possible'
 has "$pr_merge" 'any other `**Decision (agent` entry' \
   'PR merge accepts on any agent-written decision'
-# 1.131.0: a race is fixed only by the simple prevention the project offers;
-# otherwise, and for a serious thing the check of the fixes notices, the
-# finding is held and the PR stays a draft.
-has "$pr_merge" 'adds no new lock, queue, table, background job or retry loop' \
-  'PR merge lets a race finding build a lock, queue or retry loop'
+# 1.131.0: an unfixed race, and a serious thing the check of the fixes
+# notices, is held and the PR stays a draft. 1.147.0: whether a race's
+# prevention is small is the interview's judgment, not a list of banned shapes;
+# the merge names the prevention and what it still leaves possible.
+for f in "$pr_merge" "$REPO_DIR/src/phases/pln/interview.core.md"; do
+  has "$f" 'whether the prevention is small is a judgment, and no list defines it' \
+    "$(basename "$f") does not judge whether a race prevention is small"
+  has "$f" 'contradicts no deliberate existing design and opens no interleaving of its own' \
+    "$(basename "$f") lost the shared conditions for taking a race prevention unasked"
+done
+hasnt "$pr_merge" 'adds no new lock, queue, table, background job or retry loop' \
+  'PR merge still judges a race fix by a fixed list of banned shapes'
+hasnt "$REPO_DIR/README.md" 'lock, queue, table, background job or retry loop' \
+  'README still describes a race hold by a fixed list of banned shapes'
+has "$pr_merge" 'Record `race_prevention: fix` or `race_prevention: smaller_fix` on the finding, and `race_residual:`' \
+  'PR merge does not record which repair prevents a race or what it leaves possible'
+has "$pr_merge" "except on a race finding, whose \`fix\` and \`smaller_fix\` the race paragraph below judges" \
+  'PR merge both forbids and requires judging a race smaller_fix'
+has "$pr_merge" 'When neither repair meets all three conditions, it gets no repair key' \
+  'PR merge no longer holds a race with no small prevention'
+has "$pr_merge" 'produce only what its `race_residual`, recorded before the fix, names' \
+  'post-fix verifier fails a race repair for the residual the merge recorded'
+has "$pr_merge" 'which is the residual already judged, not a reopening' \
+  'post-fix adjudication reopens a race repair for its recorded residual'
+has "$pr_merge" 'constraint re-judge, or race judge' \
+  'PR merge has no mode that judges a CI or final-gauntlet race'
+has "$pr_merge" '**When the assignment names a race judge**' \
+  'PR merge race-judge mode is undescribed'
+has "$pr_merge" 'never a new finding under "After the review, nothing new is repaired"' \
+  'race judge treats a CI race prevention as new post-review work'
 has "$pr_merge" 'whether or not its `reached_by` survived the check above' \
   'PR merge skips a test-only race instead of holding the PR for the user'
 hasnt "$pr_merge" 'when it is test-only, record it `skipped`' \
@@ -960,8 +985,24 @@ for host in claude codex; do
     "$host coordinator defers and files a test-only race left unbuilt"
   has "$WORK/$host/phases/pln-pr/fix.md" 'unless it is a race finding, which you name as held' \
     "$host fix worker names a test-only race left unbuilt as deferred"
-  has "$WORK/$host/phases/pln-pr/fix.md" 'adds no new lock, queue, table, background job or retry loop' \
-    "$host fix worker can build a lock or queue for a race finding"
+  hasnt "$WORK/$host/phases/pln-pr/fix.md" 'adds no new lock, queue, table, background job or retry loop' \
+    "$host fix worker still judges its own race repair by a fixed list"
+  has "$WORK/$host/phases/pln-pr/fix.md" 'with a `race_prevention` is built through the repair that field names' \
+    "$host fix worker does not build the race prevention the merge named"
+  has "$WORK/$host/phases/pln-pr/fix.md" 'never takes this question or its window' \
+    "$host a merge-named race prevention still takes the consequential-repair ask"
+  has "$WORK/$host/phases/pln-pr/fix.md" 'A race finding'"'"'s `race_prevention` is built whatever it adds' \
+    "$host a test-only race prevention is still held or deferred"
+  has "$WORK/$host/phases/pln-pr/fix.md" 'for a race finding its `race_prevention` and `race_residual`' \
+    "$host fix brief does not carry the race prevention and residual"
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'A race is judged before any fix cluster for it is dispatched' \
+    "$host a CI race reaches a fix cluster without the merge's judgment"
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'A race goes to Step 9'"'"'s race judge first' \
+    "$host a final-gauntlet race reaches a fix cluster without the merge's judgment"
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'for a race, Step 9'"'"'s race judge stages it, and a race it holds dispatches nothing' \
+    "$host CI watch dispatch skips the race judge"
+  hasnt "$WORK/$host/phases/pln-pr/ship-watch.md" 'retry loop' \
+    "$host PR body still explains a hold by a fixed list of race-fix shapes"
   # 1.92.0 recorded a fingerprint here; a digest no git command resolves would
   # make the narrowed brief a range nobody can read.
   has "$WORK/$host/phases/pln-pr/fix.md" 'that does not resolve with `git rev-parse --verify' \

@@ -347,6 +347,8 @@ printf '%s\n' "$targets" | grep -qxF 'pln-simplify/SKILL.md' \
   || fail 'the real target list omits pln-simplify/SKILL.md'
 printf '%s\n' "$targets" | grep -qxF 'one-by-one/SKILL.md' \
   || fail 'the real target list omits one-by-one/SKILL.md'
+printf '%s\n' "$targets" | grep -qxF 'auto-pln/SKILL.md' \
+  || fail 'the real target list omits auto-pln/SKILL.md'
 
 while IFS= read -r t; do
   for f in "$real_c/$t" "$real_x/$t"; do
@@ -751,10 +753,12 @@ for host_build in "claude:$real_c" "codex:$real_x"; do
   spec_check "$out/pln-pr/SKILL.md" pln-pr "the $host /pln-pr router"
   spec_check "$out/pln-simplify/SKILL.md" pln-simplify "the $host /pln-simplify router"
   spec_check "$out/one-by-one/SKILL.md" one-by-one "the $host one-by-one skill"
+  spec_check "$out/auto-pln/SKILL.md" auto-pln "the $host auto-pln skill"
 done
 # A vendored install (`npx skills add`) lands the tracked placeholder rather
 # than a build, so its frontmatter is what a validator there reads.
 spec_check "$REPO_DIR/one-by-one/SKILL.md" one-by-one "the tracked one-by-one placeholder"
+spec_check "$REPO_DIR/auto-pln/SKILL.md" auto-pln "the tracked auto-pln placeholder"
 # /pln-update is tracked rather than generated, and ships to users all the same.
 spec_check "$REPO_DIR/pln-update/SKILL.md" pln-update "the tracked /pln-update skill"
 
@@ -2018,6 +2022,67 @@ for obo in "claude:$obo_c:22500" "codex:$obo_x:24000"; do
     || fail "the $host one-by-one build is $bytes bytes; its ceiling is $ceiling (about $(( ceiling * 2 / 9 )) tokens at ~4.5 bytes per token)"
   echo "one-by-one size: $host $bytes bytes (ceiling $ceiling, about $(( ceiling * 2 / 9 )) tokens)"
 done
+
+# ─── auto-pln ─────────────────────────────────────────────────────────────────
+# auto-pln is /pln's delegated mode from the first message. It owns the rules
+# for a run nobody is there to answer, and the phase documents point at it from
+# each place they would otherwise stop, because a phase is re-read after a
+# compaction and the skill body may not be. What is pinned here is that seam.
+for host_build in "claude:$real_c" "codex:$real_x"; do
+  host="${host_build%%:*}"
+  out="$(cd "${host_build#*:}" && pwd -P)"
+  auto="$out/auto-pln/SKILL.md"
+  # A run started by a model's own judgment would adopt a plan nobody asked for.
+  has "$auto" "Run this only when the user's own message names it" "the $host auto-pln build lost its first rule"
+  spec_description_of "$auto" | grep -qF 'ONLY when the user names' \
+    || fail "the $host auto-pln description does not limit it to a user who names it"
+  has "$auto" '| Pull request | draft |' "the $host auto-pln build lost the draft default"
+  has "$auto" '| Review of the branch | full |' "the $host auto-pln build lost the full-review default"
+  has "$auto" 'What this does not authorize' "the $host auto-pln build lost its authority limits"
+  has "$auto" "- Mode: auto-pln — draft PR, review full — rules in $auto" \
+    "the $host auto-pln build does not write the durable mode line, or names the wrong file in it"
+  # Every phase that would stop for the user names the file that says what to do.
+  has "$auto" 'The plan review always runs, "no review" included' \
+    "the $host auto-pln build lets the branch's review depth skip the plan review"
+  for phase in pln/outline pln/interview pln/blocker pln/finish-ship \
+               pln-pr/scope-baseline pln-pr/blocker pln-pr/ship-watch; do
+    has "$out/phases/$phase.md" "$auto" "the $host $phase phase stops an auto-pln run: it never names its rules"
+  done
+  has "$out/phases/pln/finish-ship.md" 'also hands off `mode=auto-pln`' "the $host hand-off drops the mode"
+  has "$out/phases/pln-pr/scope-baseline.md" '**`mode=auto-pln`.**' "the $host /pln-pr does not take the mode"
+  # Delegated mode without the skill keeps the draft and depth the user named.
+  has "$out/phases/pln/interview.md" "when the user's words asked for a draft" \
+    "the $host delegated mode records a ready PR whatever was asked"
+  # It carries no recovery line, so it has to fit the post-compaction window
+  # whole, with room: it shares that budget with the router loaded beside it.
+  bytes="$(LC_ALL=C wc -c < "$auto")"
+  bytes=$(( ${bytes//[[:space:]]/} - $(grep -o -F -- "$out" "$auto" | wc -l) * ${#out} ))
+  [ "$bytes" -le 9000 ] || fail "the $host auto-pln build is $bytes bytes; its ceiling is 9000 (about 2000 tokens)"
+  echo "auto-pln size: $host $bytes bytes (ceiling 9000, about 2000 tokens)"
+done
+auto_c="$real_c/auto-pln/SKILL.md"
+auto_x="$real_x/auto-pln/SKILL.md"
+has "$auto_c" 'Invoke `pln` with the `Skill` tool' "the claude auto-pln build does not load pln with the Skill tool, so its compaction hook never registers"
+has "$auto_x" '/SKILL.md` in full and follow it' "the codex auto-pln build does not say to read the pln router"
+for term in '`$auto-pln' '`$pln' get_goal Codex; do
+  hasnt "$auto_c" "$term" "'$term' leaked into the claude auto-pln build"
+done
+for term in '`/auto-pln' '`/pln' '`Skill` tool' 'Claude Code'; do
+  hasnt "$auto_x" "$term" "'$term' leaked into the codex auto-pln build"
+done
+# On Claude Code the flag hides the skill from the model, which then mostly does
+# not recognize it when it is named in the middle of a sentence. That is how half
+# the observed requests were typed: with the flag, 1 of 5 such prompts loaded it
+# without first searching the disk for it; without, 2 of 2 (2.1.340).
+fm_of "$auto_c" | grep -q '^disable-model-invocation:' \
+  && fail "the claude auto-pln build is hidden from the model, so naming it mid-sentence mostly fails"
+auto_yaml="$REPO_DIR/auto-pln/agents/openai.yaml"
+git -C "$REPO_DIR" ls-files --error-unmatch -- auto-pln/agents/openai.yaml >/dev/null 2>&1 \
+  || fail "auto-pln/agents/openai.yaml is not tracked; Codex would invoke auto-pln implicitly"
+awk '/^policy:/ { p = 1; next } /^[^[:space:]#]/ { p = 0 }
+     p && /^[[:space:]]+allow_implicit_invocation:[[:space:]]*false[[:space:]]*$/ { ok = 1 }
+     END { exit !ok }' "$auto_yaml" \
+  || fail "$auto_yaml does not set policy.allow_implicit_invocation: false"
 
 # ─── the project to-do list, and where its format is allowed to land ──────────
 # One shared fragment, and its reach is a decision rather than an accident. The

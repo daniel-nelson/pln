@@ -28,7 +28,7 @@ Common vocabulary: `defer`, `skip for now`, `come back to this`, `parking it`, `
 
 ### Delegated mode
 
-One further intent, and the only one scoped to the session rather than to the item: the user hands the rest of the interview over. "you decide", "stop asking me", "answer them yourself and build it". Infer it from natural phrasing like the three above, but read it as covering the whole interview — the agent resolves every remaining ask-lane question itself and goes on to implementation.
+One further intent, and the only one scoped to the session rather than to the item: the user hands the rest of the interview over. "you decide", "stop asking me", "answer them yourself and build it". Infer it from natural phrasing like the three above, but read it as covering the whole interview — the agent resolves every remaining ask-lane question itself and goes on to implementation. `{{AUTO_PLN_CMD}}` enters it from the first message, and a plan whose `## Phase` carries `Mode: auto-pln` also follows `{{OUTPUT_ROOT}}/auto-pln/SKILL.md`, which settles what the rest of the run does where it would otherwise ask.
 
 **Only unambiguous session-wide phrasing enters it.** The narrow-scope default still governs everything else: "I don't know", "your call", "whatever's easiest" in answer to a question is an answer to that question, and the filter above already says what to do with it — indifference means the choice was decide-and-disclose, not ask. Where you can't tell whether the user means this question or the interview, ask one clarifying question. Entering the mode is expensive to undo, because after it there is almost nothing left that stops.
 
@@ -36,7 +36,7 @@ One further intent, and the only one scoped to the session rather than to the it
 
 **Every resolution is recorded** in its item's detail section as `**Decision (agent).**` with its cited authority and its reversibility, the way a decide-and-disclose call already is. The user reads them afterwards rather than at a gate, so that record is what they read.
 
-**Adoption is given once, in advance.** The instruction that entered the mode is the adoption signal for the run, so both prompts that would otherwise block are self-adopted: write the Step 2 skeleton and keep going, and move from the finished plan into Step 5 without showing it for approval. Record `Ship: PR after implementation` in the dashboard — the mode takes the implement-and-open-a-PR shape of Step 4's adopt prompt.
+**Adoption is given once, in advance.** The instruction that entered the mode is the adoption signal for the run, so both prompts that would otherwise block are self-adopted: write the Step 2 skeleton and keep going, and move from the finished plan into Step 5 without showing it for approval. Record `Ship: PR after implementation` in the dashboard — the mode takes the implement-and-open-a-PR shape of Step 4's adopt prompt — or `draft PR after implementation` when the user's words asked for a draft, with the review depth they named beside it ("broad review", "light review", "no review") and `Review: full` when they named none. Under `Mode: auto-pln` both come from that line.
 
 **What the run still owes the user: one short list, printed before implementation starts. It stops nothing.** Four things reach it, each recorded and each carried to where the user will actually read it:
 

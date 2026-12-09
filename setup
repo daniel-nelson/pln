@@ -52,6 +52,7 @@ done
 echo ""
 echo "Done. Skills available:"
 echo "  /pln        — two-phase planning, then dependency-aware implementation"
+echo "  /auto-pln   — the same, deciding everything itself, through to a pull request"
 echo "  /pln-pr     — review the current branch and open a pull request, the pln way"
 echo "  /pln-simplify — map and safely simplify a codebase"
 echo "  /pln-update — update pln to the latest version"

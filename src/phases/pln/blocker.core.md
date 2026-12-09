@@ -33,7 +33,7 @@ Recommending a spinoff (see Spinoffs) is one kind of hand-off. Otherwise, the su
 
 **The hand-off, on hitting a threshold.** The subagent does not roll back. It leaves changes uncommitted in the working tree it was given and writes a handoff file to the plan dir, `<timestamp>-item-<N>-<slug>.md`, containing what it did, which files it touched, the dead ends, and the self-contained blocking question. It returns a message beginning `BLOCKED:` with the question and handoff. The coordinator records the handoff, worktree, available identity, and `blocked` status before any question or new dispatch.
 
-**The orchestrator's response:**
+**The orchestrator's response.** Under `Mode: auto-pln` nobody is there to answer: read `{{OUTPUT_ROOT}}/auto-pln/SKILL.md`'s blocker rule, record your own answer as `**Decision (agent).**`, and continue the worker by the interactive route below without asking. Otherwise:
 
 <!-- pln:only claude -->
 - **Interactive (default):** freeze new dispatch; items run one at a time, so nothing else is running to checkpoint across the blocker. Notify, surface one question, record the answer in `PLAN.md`, then `SendMessage` the answer and handoff to the same Agent ID. If that identity is gone, start a fresh Agent on the item, handoff, answer, and the partial work left in the tree. Validate and coordinator-checkpoint the completed item before readiness is recomputed.

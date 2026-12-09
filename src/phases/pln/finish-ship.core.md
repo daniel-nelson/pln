@@ -16,7 +16,7 @@ Persist verification results, follow-ups, the to-do-list close, Ship choice, PR 
 
 ### Step 6. Deferred-item revisit
 
-After the last item completes, before final verification: walk back through any items marked ⏸ deferred (and any deferred sub-questions). For each, ask the user: "Revisit now, push to a future session, or drop?"
+After the last item completes, before final verification: walk back through any items marked ⏸ deferred (and any deferred sub-questions). For each, ask the user: "Revisit now, push to a future session, or drop?" Under `Mode: auto-pln` ask nothing: do the item, or file it with the reason.
 
 Auto-mode blocked nodes are different: `run-manifest.tsv` carries each concrete handoff and marks dependency descendants `waiting`. Ask each blocking question directly, one at a time, record the answer, continue from its partial work in the working tree, then return to `Phase: implementation` and recompute readiness. Do not fold blockers or dependency waits into the "revisit / push / drop" prompt used for genuinely deferred items.
 
@@ -54,6 +54,8 @@ Read the dashboard's `Ship` field — not what the conversation remembers, so a 
 - **`draft PR after implementation`** — the Step 4 gate already asked and got a yes, and asked for the PR to be left in draft. Hand off with no further prompt, on the state condition below, carrying the `draft=keep` argument through (see below) so `{{PLN_PR_CMD}}` opens the PR as a draft and closes with it still a draft rather than marking it ready on green.
 - **`PR after implementation`** — the Step 4 gate already asked and got a yes. Hand off with no further prompt, on the state condition below.
 - **`implement only`, absent, or the plan predates this field** — ask once, at the end of the Step 7 wrap-up message rather than in a message of its own: open the PR now, or stop here? Skip the ask entirely when there is nothing to put up — no commits ahead of the base branch — or when the user has already said where this run ends. On yes, hand off the same way. That ask is the last human turn before the PR is up, so it carries the review depth too: say in the same line that the PR gets the full review roster and that `light` or `no review` cuts it. Record the answer in the Ship field before handing off, defaulting to `full`.
+
+**A plan whose `## Phase` carries `Mode: auto-pln` also hands off `mode=auto-pln`,** the same way as the arguments below. Nobody is there to answer `{{PLN_PR_CMD}}` either, its readiness sweep included; `{{OUTPUT_ROOT}}/auto-pln/SKILL.md` says what it does in place of each question.
 
 **Always hand off a review depth.** `{{PLN_PR_CMD}}` asks for one itself when none arrives, and a plan that leaves it unset turns a run that was meant to go unattended into one waiting on an answer. Read it from the Ship field; where the field predates it and no ask was made, pass `full`.
 

@@ -22,6 +22,8 @@ Observed: a run wrote its question into `REVIEW.md`, notified that the repair ne
 
 **A host that refuses to act on the timeout ends the finding's wait.** Some hosts read acting on a timeout as acting without the user's approval, and refuse the continuation after `Decision: standing timeout authorization` is published (Claude Code's auto mode refuses it as `[Auto-Mode Bypass]` and says not to pursue the outcome another way). Observed: a run sat through two full ten-minute windows before learning that, and every further question would have done the same. The refusal is final for that finding. Do not retry the continuation, route it through another tool or agent, or open a new window for it. Publish the finding `deferred` with its selected repair, the alternatives and the refusal, file it once as the fix phase's deferral route does, and carry on: finish the other clusters and go on to ship so the user returns to a PR rather than a stopped run. Windows that never reach a timeout are unaffected, and so is a user who answers.
 
+**Under `Mode: auto-pln` in `REVIEW.md`,** the window above still runs, and every other question in this phase is settled by `{{OUTPUT_ROOT}}/auto-pln/SKILL.md` instead of asked: build the recommended repair, or leave it unbuilt and the PR a draft.
+
 An explicit owner constraint, a missing or changed candidate, or a question with no selected repair does not acquire timeout authorization. A timeout never lifts an owner constraint. Handle these through the ordinary answer and recovery path above.
 
 <!-- pln:include followup-filing -->

@@ -41,6 +41,7 @@ Then run `./setup` in the directory it installed to. `npx skills` copies files; 
 ### What gets installed
 
 - `pln` skill in `~/.claude/skills/pln/` (Claude Code) or `~/.agents/skills/pln/` (Codex)
+- `auto-pln` (symlinked from `pln/auto-pln/`) for a `pln` run that decides everything itself and opens the pull request
 - `pln-pr` (symlinked from `pln/pln-pr/`) for reviewing a branch and opening a pull request
 - `pln-simplify` (symlinked from `pln/pln-simplify/`) for deliberate concept and ownership simplification
 - `pln-update` (symlinked from `pln/pln-update/`) for updating pln
@@ -57,6 +58,7 @@ Claude Code invokes a skill as a slash command; Codex has no slash commands and 
 | Skill | How to invoke (Claude Code) | How to invoke (Codex) | Description |
 |-------|--------------|--------------|-------------|
 | `pln` | `/pln` or `/pln <details of what you want to plan>` | `$pln` or `$pln <details of what you want to plan>` | Two-phase planning: overview bullet list followed by detailed back and forth with a peer for each item; implementation only after the plan is written |
+| `auto-pln` | `/auto-pln <what to build>` | `$auto-pln <what to build>` | The same plan and build with nobody answering: pln makes every decision, implements, and opens a draft PR after a full review. Say "ready" or "broad review" anywhere in the message to change either |
 | `pln-pr` | `/pln-pr` or "put up a PR" | `$pln-pr` or "put up a PR" | Review the current branch with a fresh-context review army, fix findings under one durable ledger, verify once, and open the pull request |
 | `pln-simplify` | `/pln-simplify` or a deliberate codebase-simplification request | `$pln-simplify` or a deliberate codebase-simplification request | Map concepts and owners, adopt bounded consolidation or retirement, and verify the result |
 | `pln-update` | `/pln-update` | `$pln-update` | Update pln to the latest version (pln also offers this automatically when a new release appears) |
@@ -67,6 +69,8 @@ Claude Code invokes a skill as a slash command; Codex has no slash commands and 
 **`/pln`** runs a complete interview phase before writing a single line of code. It first shows an editable chapter-outline view, then asks one question at a time and records every decision into `PLAN.md`. Once you approve the master plan, the main session becomes a thin orchestrator: it derives a conservative dependency graph, runs independent items in isolated worktrees in waves of at most three, and keeps uncertain or overlapping work serial. A durable manifest, item-level checkpoints, and retained blocker worktrees let a restarted session continue without trusting conversational memory or a surviving agent handle. On Codex, every quiet subagent wait is reconciled against the native agent list and a manifest finish check prevents the coordinator from ending its turn while implementation remains. If you explicitly ask Codex to persist across turns to a verifiable endpoint—“I am going to sleep; work through completion and open the green PR,” for example—pln also uses a native durable goal when that session exposes one, without making it a new permission gate. Plans are saved to `./plans/<date>-<slug>/PLAN.md` relative to wherever you launched your agent.
 
 The peer posture is built in: during the interview phase, pln will disagree with your framing if it sees a problem, bring up considerations you didn't name, and stop after one question rather than overwhelming you with options. The goal is a plan *you* shaped, not one that was handed to you.
+
+**`/auto-pln`** is for when you're leaving. It runs `/pln` without its stops: nothing is asked at the start, pln makes every decision it would have brought to you, and it goes on to implement and open the pull request. The defaults are a draft PR and a full review. Change either in your own words, anywhere in the message: `/auto-pln ready-pr broad review: fix the export timeout` and `/auto-pln fix the export timeout, light review, ready for review` read the same. The first line back says what it understood. Review takes full, broad (or light) or none. The closing message lists the decisions you may want to reverse. The PR stays a draft, even when you asked for a ready one, if the review finds a serious problem it can't settle or part of the work needed something only you can give. It never merges, deploys, or touches live data. It runs only when you name it: in Claude Code anywhere in a message, in Codex as `$auto-pln`.
 
 **`/pln-pr`** is the ship half of a plan. After a `/pln` run (or on any branch ahead of its base), it reviews the exact candidate, fixes verified findings, verifies the final tree once, and opens the pull request. Every review runs a fresh broad reviewer, up to two specialists for the change's riskiest areas, and an adversarial slot filled by a permitted cross-model peer or a truthfully attributed same-model substitute. `review=broad` keeps only the broad reviewer and `review=none` skips review; lowering it is yours to say, and nothing rates the change to lower it for you. Findings cite exact evidence and are recorded as verified, unverified, or disproved in a durable `REVIEW.md`. The review runs once, and its verified, unambiguous, in-scope defects continue through repair without another permission prompt; a second pass checks only that each fix did what it said. A race in the branch's own code is fixed when the review judges its repair plainly small, against no deliberate design and opening no race of its own, as planning does; one whose repair is not, or a serious problem the second pass notices, is not fixed (a race already on the base branch is filed instead): the PR stays a draft and the closing message asks whether to make it ready as is, add a reason to the PR, or fix it. The unattended flow stops only after three failed repairs of the same reproduced defect or at a genuine user-owned boundary. Disjoint fix clusters may run in isolated worktrees, while the coordinator alone owns the ledger, commits, and integration. Native workers, peers, and CI watches remain attached to the current parent turn until their terminal state, so the host's own activity UI stays authoritative. Any fix creates a new candidate fingerprint, so stale gauntlet evidence is never reused. It depends only on git, native host agents, and optionally the GitHub/GitLab CLI and a peer CLI.
 
@@ -175,11 +179,11 @@ pln never edits your global instructions or anything else outside its own instal
 ```bash
 # Claude Code
 case "$(readlink ~/.claude/skills/one-by-one)" in */pln/one-by-one/) rm -f ~/.claude/skills/one-by-one ;; esac
-rm -rf ~/.claude/skills/pln && rm -f ~/.claude/skills/pln-update ~/.claude/skills/pln-pr ~/.claude/skills/pln-simplify
+rm -rf ~/.claude/skills/pln && rm -f ~/.claude/skills/pln-update ~/.claude/skills/pln-pr ~/.claude/skills/pln-simplify ~/.claude/skills/auto-pln
 
 # Codex
 case "$(readlink ~/.agents/skills/one-by-one)" in */pln/one-by-one/) rm -f ~/.agents/skills/one-by-one ;; esac
-rm -rf ~/.agents/skills/pln && rm -f ~/.agents/skills/pln-update ~/.agents/skills/pln-pr ~/.agents/skills/pln-simplify
+rm -rf ~/.agents/skills/pln && rm -f ~/.agents/skills/pln-update ~/.agents/skills/pln-pr ~/.agents/skills/pln-simplify ~/.agents/skills/auto-pln
 ```
 
 The `case` line removes `one-by-one` only when it is pln's link, so a `one-by-one` you installed yourself stays.

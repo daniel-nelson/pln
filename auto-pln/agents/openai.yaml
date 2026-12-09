@@ -1,0 +1,7 @@
+# Codex: run auto-pln only when the user names $auto-pln, never on the model's
+# own judgment. Claude Code's equivalent, disable-model-invocation, is not set:
+# it hides the skill from the model, which then answers `/auto-pln` typed in the
+# middle of a sentence with "not one of my skills" more often than not. There
+# the description and the skill's first rule say it instead.
+policy:
+  allow_implicit_invocation: false

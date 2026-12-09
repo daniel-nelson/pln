@@ -10,6 +10,7 @@ PLN_CMD=/pln
 PLN_PR_CMD=/pln-pr
 PLN_SIMPLIFY_CMD=/pln-simplify
 PLN_UPDATE_CMD=/pln-update
+AUTO_PLN_CMD=/auto-pln
 ONE_BY_ONE_CMD=/one-by-one
 # The harness's structured-question tool, which every skill here forbids.
 QUESTION_TOOL=the `AskUserQuestion` tool

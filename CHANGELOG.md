@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.149.0 — 2026-12-09
+
+### Added
+
+- **`/auto-pln` (`$auto-pln` on Codex) runs pln with nobody answering, through to a pull request.** People were typing this out by hand: "answer all of the questions yourself, implement, and put up a PR with only a broad review". It is `/pln` in delegated mode from the first message, with the same research, plan, plan review, item workers and `/pln-pr` hand-off. The defaults are a draft PR and a full review. Say otherwise in any wording, anywhere in the message: ready, `ready-pr`, broad or light review, no review. The first line back names what it read and does not wait. The review setting is the branch's; the plan is reviewed either way.
+- **It asks nothing at the start.** Who wrote a document the task is in, where the to-do list lives, whether another model may be sent the code, and whether to update pln are not asked, and no setting is recorded; the next ordinary `/pln` asks. An unattributed document is treated as agent-written with its solutions open, and a run with no approval to use another model uses same-model reviewers.
+- **It answers its own blockers.** Work that needs something only the user can give (a merge, a deploy, live data, a credential, a refused permission) is narrowed to what can be finished. The rest is filed, and the PR is a draft that names what is missing.
+- **Its last message lists the decisions you may want to reverse**, with what was assumed and what a different answer would change.
+- **It runs only when you name it.** On Codex `auto-pln/agents/openai.yaml` enforces that. On Claude Code the description and the skill's first rule ask for it, so `/auto-pln` also works in the middle of a sentence.
+
+### Changed
+
+- **Handing a `/pln` interview over now keeps the draft and review depth you named.** "Answer the questions yourself and put up a draft PR with broad review" was recorded as a ready PR, with no rule to carry the depth. With neither named it is still a ready PR and a full review.
+
+### Reversals
+
+- **The question about who wrote a document had no exception, delegated mode included.** `/auto-pln` is now the one exception: typing it says nobody is there to ask.
+
 ## 1.148.0 — 2026-12-08
 
 ### Fixed

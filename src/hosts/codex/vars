@@ -18,6 +18,7 @@ PLN_CMD=$pln
 PLN_PR_CMD=$pln-pr
 PLN_SIMPLIFY_CMD=$pln-simplify
 PLN_UPDATE_CMD=$pln-update
+AUTO_PLN_CMD=$auto-pln
 ONE_BY_ONE_CMD=$one-by-one
 # The structured-question tools, which every skill here forbids. Seen in a real
 # $pln-pr run: request_user_input_async returned {"accepted":true} (queued, not

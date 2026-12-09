@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.148.0 — 2026-12-08
+
+### Fixed
+
+- **`/pln` no longer asks a question that a written repository rule has already answered.** Where every other option, doing less included, would break a mandate in the repository that can be quoted at `file:line`, the agent makes the call and says it in one line, with the rule and what the call costs. Observed: a run asked whether a library's types should refuse a bad declaration, said it would take yes because the repository's `AGENTS.md` requires refusal in the types wherever they can express the rule, and offered a better error message alone as the other option. The question had gone out because the change touched a public interface. A codebase pattern or an analogue is not such a rule, and a design that adds durable surface on that kind of support is still asked.
+
+### Reversals
+
+- **1.88.0 said a cited authority never removes the question for added durable surface.** A written mandate that every other option breaks now does.
+
 ## 1.147.0 — 2026-12-08
 
 ### Changed

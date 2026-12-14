@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.150.0 — 2026-12-14
+
+### Added
+
+- **`/auto-pln` (`$auto-pln` on Codex) splits a task too big for one pull request into batches, and coordinates them.** More than about ten independent items, or a request for batches, turns the run into a coordinator. It checks every item against today's code, closes what is already done or no longer applies, and groups the rest into batches of up to about eight. Each batch is its own auto-pln run, by its own agent, in its own worktree, ending in its own pull request. The coordinator writes no code and reviews none. Its rules are in a new `auto-pln/split.md`, loaded only when a run splits, and its batch list names that file so a compacted session finds them again. This is how one 90-item run was done by hand: from a single run in one checkout to fourteen batches and a dozen merged pull requests.
+- **A batch never splits again.** Its brief begins `auto-pln batch <name> of <list>: do not split.`, and auto-pln treats a task that begins that way as one batch.
+- **Nothing is left running.** Before any agent in a split run hands back or ends its turn, every background shell and monitor it started has exited or is stopped, and every child agent of its own has finished; each brief passes that rule on. The coordinator checks the session's agent list before its last message and stops whatever the run started that is still listed. Observed: a finished nested agent stayed listed for three days, and four background shells never reported exiting. Every auto-pln run, split or not, now sends its last message only once nothing it started is still running.
+- **A pull request reaches the user only when it is ready:** it merges into the base branch as it is now, its required checks pass, nothing more is planned for it, and no question about it is open. A fresh reviewer that did not build it reads the final diff for breakage and bloat first, including whether something the project already uses handles the problem, and the batch makes the cuts without asking. In the run this came from, that review found a real bug the batch's own reviewers missed and cut over a quarter of one pull request.
+- **Merges cost as little as possible.** At most three batches build at once, no new one starts while six pull requests wait, and two batches with migrations never build together; numbers in the message win. After each merge only the next pull request is rebased. A version number a project wants in every pull request is set only at that rebase, and the coordinator says once that such a line makes every merge cost the rest a rebase. A fix several pull requests need goes into the one that merges next, never a new pull request.
+- **On Codex, batches build one at a time** until a batch child has been seen starting workers of its own.
+
 ## 1.149.0 — 2026-12-09
 
 ### Added

@@ -2060,6 +2060,57 @@ for host_build in "claude:$real_c" "codex:$real_x"; do
   [ "$bytes" -le 9000 ] || fail "the $host auto-pln build is $bytes bytes; its ceiling is 9000 (about 2000 tokens)"
   echo "auto-pln size: $host $bytes bytes (ceiling 9000, about 2000 tokens)"
 done
+# A run too big for one pull request splits into batches, each its own auto-pln
+# run under a coordinator. Its rules load only then, from their own file, so the
+# skill body stays inside its ceiling. Pinned: the way in, the marker that stops
+# a batch from splitting again, the coordinator's durable mode line, the meaning
+# of "ready", and the rule that nobody hands back with anything left running —
+# observed: finished nested agents and background shells left listed after a
+# split run ended.
+for host_build in "claude:$real_c" "codex:$real_x"; do
+  host="${host_build%%:*}"
+  out="$(cd "${host_build#*:}" && pwd -P)"
+  auto="$out/auto-pln/SKILL.md"
+  split="$out/auto-pln/split.md"
+  has "$auto" "read \`$split\` and follow it" "the $host auto-pln build never sends a big run to its split rules"
+  has "$auto" 'A task that begins `auto-pln batch` is one batch, and is never split.' \
+    "the $host auto-pln build lets a batch split again"
+  has "$auto" 'Send it only once nothing you started is still running' \
+    "the $host auto-pln build ends its run with work of its own still running"
+  has "$split" 'Its first line, verbatim: `auto-pln batch <batch> of <path to BATCHES.md>: do not split.`' \
+    "the $host split build does not mark a batch's brief, so the batch could split again"
+  has "$split" "Mode: auto-pln coordinator — rules in $split" \
+    "the $host split build writes no durable coordinator line, or names the wrong file in it"
+  has "$split" 'never load pln yourself' "the $host split build lets the coordinator become a pln run"
+  has "$split" 'This section goes into every brief, word for word.' "the $host split build does not carry the batch rules into each brief"
+  has "$split" 'Before you hand back or end your turn, leave nothing running.' \
+    "the $host split build lets a batch hand back with work still running"
+  has "$split" 'Copy this rule into every brief you write.' "the $host split build stops the cleanup rule one level down"
+  has "$split" '**Leave nothing running.**' "the $host split build finishes with work still running"
+  has "$split" 'A fresh reviewer that did not build it reads the final diff' \
+    "the $host split build lets a pull request reach the user unreviewed by anyone but its builder"
+  has "$split" '**Ready means all four:**' "the $host split build lost its definition of ready"
+  bytes="$(LC_ALL=C wc -c < "$split")"
+  bytes=$(( ${bytes//[[:space:]]/} - $(grep -o -F -- "$out" "$split" | wc -l) * ${#out} ))
+  [ "$bytes" -le 8000 ] || fail "the $host split build is $bytes bytes; its ceiling is 8000"
+  echo "auto-pln split size: $host $bytes bytes (ceiling 8000)"
+done
+split_c="$real_c/auto-pln/split.md"
+split_x="$real_x/auto-pln/split.md"
+for term in TaskStop ListAgents '`Skill` tool'; do
+  has "$split_c" "$term" "the claude split build lost '$term'"
+done
+has "$split_x" 'spawn_agent' "the codex split build does not launch batches natively"
+has "$split_x" 'Build one batch at a time' "the codex split build runs unverified parallel batches"
+for term in spawn_agent close_agent '`$auto-pln' Codex; do
+  hasnt "$split_c" "$term" "'$term' leaked into the claude split build"
+done
+for term in TaskStop ListAgents '`Agent`' '`Skill` tool' 'Claude Code' '`/auto-pln'; do
+  hasnt "$split_x" "$term" "'$term' leaked into the codex split build"
+done
+git -C "$REPO_DIR" ls-files --error-unmatch -- auto-pln/split.md >/dev/null 2>&1 \
+  || fail "auto-pln/split.md has no tracked placeholder"
+
 auto_c="$real_c/auto-pln/SKILL.md"
 auto_x="$real_x/auto-pln/SKILL.md"
 has "$auto_c" 'Invoke `pln` with the `Skill` tool' "the claude auto-pln build does not load pln with the Skill tool, so its compaction hook never registers"

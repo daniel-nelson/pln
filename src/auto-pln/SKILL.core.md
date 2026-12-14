@@ -22,9 +22,11 @@ The review setting is the branch's alone. The plan review always runs, "no revie
 
 With no task in the message, take over the `{{PLN_CMD}}` run already under way in this conversation, from wherever it stands. With no such run either, ask what to build; that is the only question this skill asks.
 
+**Too big for one pull request:** more than about ten independent items, or the user asks for batches. Then read `{{OUTPUT_ROOT}}/auto-pln/split.md` and follow it instead of step 3: you coordinate, and each batch is its own run. A task that begins `auto-pln batch` is one batch, and is never split.
+
 ## 2. Say what you read, and keep going
 
-The first line the user sees names both settings and that you are deciding: "Draft PR, full review. I'll make the decisions and put up the PR." Do not wait for a reply. A correction that arrives later changes the `Mode` line below and, once it is written, the plan's `Ship` field.
+The first line the user sees names both settings and that you are deciding: "Draft PR, full review. I'll make the decisions and put up the PR." A run that splits says so and how many items. Do not wait for a reply. A correction that arrives later changes the `Mode` line below and, once it is written, the plan's `Ship` field.
 
 ## 3. Start pln in delegated mode
 
@@ -72,6 +74,8 @@ It is how a compacted or restarted session knows. At adoption, `Ship` is written
 The user handed over decisions about the work. They did not hand over merging, deploying, deleting or changing live data, spending money, messaging anyone, supplying or creating credentials, approving a sign-in or consent screen, or getting past a permission the host refused. Nor does it loosen anything the user or the project's instructions forbid. Work that needs one of these goes as far as it can without it, and the step is listed for the user at the end.
 
 ## The last message
+
+Send it only once nothing you started is still running: wait for each child agent, and stop every background shell or monitor of yours that has not exited.
 
 The user reads this one, not the ones before it. So `{{PLN_PR_CMD}}`'s closing message, which ends the run, also carries delegated mode's short list in full, above its follow-ups: each decision the user may want to reverse, what was assumed, and what a different answer would change. With nothing on the list, say that in one line. If there is nothing to put up, say why instead of opening an empty PR.
 

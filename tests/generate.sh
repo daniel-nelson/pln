@@ -2161,6 +2161,12 @@ subitem_anchor='goes onto it as a sub-item, never beside it as a new item'
 # repeat sighting meets the first item as a NEAR line instead of a new item.
 bar_anchor='Filing also takes the follow-up bar, at every door'
 flake_anchor='is filed with `--touches` naming its file'
+# 1.151.0: the bar drops by default — a candidate is filed only for a named
+# reason, a severe consequence among them — and a choice is decided or asked,
+# never filed as a "decide whether" item.
+drop_anchor='and the bar drops by default'
+severe_anchor='**Its consequence is severe**'
+choice_anchor='**A choice is never filed.**'
 for host_out in "$real_c" "$real_x"; do
   host_out="$(cd "$host_out" && pwd -P)"
   for rel in phases/pln/outline.md phases/pln/finish-ship.md phases/pln-pr/ship-watch.md; do
@@ -2185,6 +2191,9 @@ for host_out in "$real_c" "$real_x"; do
     has "$host_out/$rel" "$subitem_anchor" \
       "$host_out/$rel files what a live item already covers as a sibling item"
     has "$host_out/$rel" "$bar_anchor" "$host_out/$rel files a candidate without the follow-up bar"
+    has "$host_out/$rel" "$drop_anchor" "$host_out/$rel files a candidate no filing reason covers"
+    has "$host_out/$rel" "$severe_anchor" "$host_out/$rel lost the severe-consequence filing reason"
+    has "$host_out/$rel" "$choice_anchor" "$host_out/$rel can file a decision as a to-do item"
     has "$host_out/$rel" "$flake_anchor" \
       "$host_out/$rel files a failing test without its file, so repeat sightings become new items"
     has "$host_out/$rel" 'bin/pln-todo add' "$host_out/$rel names no helper call to file with"
@@ -2198,6 +2207,8 @@ for host_out in "$real_c" "$real_x"; do
     has "$host_out/$rel" "$subitem_anchor" \
       "$host_out/$rel sweeps what a live item already covers in as a sibling item"
     has "$host_out/$rel" "$bar_anchor" "$host_out/$rel sweeps a candidate in without the follow-up bar"
+    has "$host_out/$rel" "$drop_anchor" "$host_out/$rel sweeps in a candidate no filing reason covers"
+    has "$host_out/$rel" "$choice_anchor" "$host_out/$rel sweeps a decision into the to-do list"
     has "$host_out/$rel" 'each first takes the remainder test above' \
       "$host_out/$rel lets the outstanding sweep skip the remainder test"
     has "$host_out/$rel" '`--do`/`--done-when`' "$host_out/$rel sweeps items in without a task packet"

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.151.0 — 2026-12-14
+
+### Changed
+
+- **A run files a to-do item only for a named reason, and drops everything else.** The follow-up bar used to let in anything true, not done and that "someone will need to act on or decide about later", which nearly anything a reviewer finds is. One project's runs filed 121 items in the first fourteen days of December, more a day than in any earlier month, despite the remainder test (1.119.0) and the bar at every door (1.136.0). Now a candidate that is not a remainder is filed only when the user asked for it, its consequence is severe (stored data lost or corrupted, money moved wrongly, someone outside the team sent or shown something wrong, or a security or privacy boundary crossed), or a test or eval fails that is not the run's. Everything else is dropped and not mentioned, wherever it turns up.
+- **A race the base branch already had is dropped unless its consequence is severe.** `/pln-pr`'s merge filed every pre-existing finding, races included, and planning filed every hazard the change does not reach. Adversarial reviewers find such races readily, so they filled the to-do list, and a later run that took one spent a whole review on it and filed the next. Observed: a race in a few-second window whose consequence was a misworded staff alert became a full run with six reviewers, whose own review filed another race. The merge now records a pre-existing finding's severe consequence as `severe:` and puts only those in its `pre_existing` field; the PR body names only those.
+- **A decision is never filed as a to-do item.** A candidate whose "What to do" offers courses to pick between is made by the run when it is the run's to make, or asked now. Observed: a plan's own agent decision kept an enum value, and its close filed "decide whether to retire it, or keep it".
+- **A finding only the tests can reach is no longer filed** when it is not repaired, since the shipped system cannot reach it.
+- **`/auto-pln` decides or drops what it does not do**, filing only what the reasons above cover.
+
 ## 1.150.0 — 2026-12-14
 
 ### Added

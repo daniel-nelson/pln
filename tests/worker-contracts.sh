@@ -389,6 +389,12 @@ has "$review" 'Check every item that reads or defines a fact in `## Domain facts
   'plan review no longer checks items against domain-fact owners'
 has "$merge" 'A repair never decides what a domain fact means' \
   'plan-review merge may define a domain fact without the user'
+# 1.151.0: a pre-existing finding, a race included, is filed only when its
+# consequence is severe; the rest is dropped, never filed by default.
+has "$REPO_DIR/src/workers/pr-review-merge.md" 'only when its `breaks_if_shipped` is severe' \
+  "the PR merge files every pre-existing finding, severe or not"
+hasnt "$REPO_DIR/src/workers/pr-review-merge.md" 'is filed, not held' \
+  "the PR merge files every race the base already had"
 has "$REPO_DIR/src/workers/pr-review-merge.md" 'A second answer is never a preference' \
   'PR merge may drop a second answer to a domain fact as a preference'
 has "$REPO_DIR/src/workers/pr-review-merge.md" 'second_answer: yes' \
@@ -614,8 +620,8 @@ has "$pr_merge" 'whether or not its `reached_by` survived the check above' \
   'PR merge skips a test-only race instead of holding the PR for the user'
 hasnt "$pr_merge" 'when it is test-only, record it `skipped`' \
   'PR merge still skips an unfixed test-only race'
-has "$pr_merge" 'A race the base already had takes the `on_base` route and is filed, not held' \
-  'PR merge holds the PR over a race already on the base'
+has "$pr_merge" 'A race the base already had takes the `on_base` route, which files it only when its consequence is severe, and is never held' \
+  'PR merge holds the PR over a race already on the base, or files it whatever its consequence'
 has "$pr_merge" 'A `held` finding waits for the user' \
   'PR merge has no status for a threat left to the user'
 has "$pr_merge" "the envelope's \`held\` field" \
@@ -1138,8 +1144,8 @@ for host in claude codex; do
     "$host a taken prevention is not reconciled with the durable-surface ask rule"
   has "$WORK/$host/phases/pln/interview.md" 'leave the element out rather than guard it' \
     "$host interview guards a hazard that only an unrequested element creates"
-  has "$WORK/$host/phases/pln/interview.md" 'the requested change does not reach the hazard: it gets no question either, and is filed' \
-    "$host interview prevents a hazard on main the requested change does not reach"
+  has "$WORK/$host/phases/pln/interview.md" 'the requested change does not reach the hazard: it gets no question either, and is dropped unless the follow-up rule' \
+    "$host interview prevents, or files whatever its consequence, a hazard on main the requested change does not reach"
   has "$WORK/$host/phases/pln/interview.md" 'opens no interleaving of its own' \
     "$host interview takes without asking a prevention that creates its own hazard"
   has "$WORK/$host/phases/pln/interview.md" '`**Decision (agent).**` entry that opens with what has to happen and how common it is' \

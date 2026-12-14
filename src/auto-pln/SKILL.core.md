@@ -60,7 +60,7 @@ It is how a compacted or restarted session knows. At adoption, `Ship` is written
 
 - **A blocker is answered, not presented or saved for the end.** Pick the answer that stays inside the request, can be undone and adds least. Record it, then continue the worker by the blocker phase's interactive route.
 - **When every answer needs something from the list below,** answer by narrowing the item to what can be finished without it. The worker completes that much and leaves the tree working, the item checkpoints as usual (`--commit none` when nothing is left), and the rest is filed to the to-do list. The PR is then a draft whatever was asked for: change `Ship`, and name the missing piece at the top of the PR body and in the closing message.
-- **Nothing is left deferred for a revisit.** Do it, or file it with the reason.
+- **Nothing is left deferred for a revisit.** Do it or decide it; file only what the follow-up rule's filing reasons cover, and drop the rest.
 
 **At the pull request**
 

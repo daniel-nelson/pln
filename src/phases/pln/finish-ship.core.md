@@ -89,7 +89,7 @@ When the dashboard's `Ship` field carries a `PR base: <branch>` line (item 4's s
 This holds for a PR ask anywhere in the session, not only at the end. "Put up a PR", "ship it", and PR asks carried inside a longer instruction — "bump the version and open the PR", "push this up" — all route through `{{PLN_PR_CMD}}`. The one exception is an explicit "skip the review", which you honor.
 ### Follow-ups
 
-Applies at Step 7's wrap-up, and at the equivalent point in `{{PLN_PR_CMD}}`. The bar and the closing-message shape are Style's "Ending a message" rules — true when checked, not done, and someone will need to act on it or decide about it later; a fixed finding is not a follow-up.
+Applies at Step 7's wrap-up, and at the equivalent point in `{{PLN_PR_CMD}}`. The bar and the closing-message shape are Style's "Ending a message" rules — true when checked, not done, and covered by a filing reason in the follow-up rule; a fixed finding is not a follow-up.
 
 <!-- pln:include outstanding-sweep -->
 

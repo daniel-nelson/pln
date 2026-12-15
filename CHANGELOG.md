@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.152.0 — 2026-12-15
+
+### Changed
+
+- **A race is the agent's call, never the user's, and it is judged by whether the result is wrong, not by how big the fix is.** Planning took a race prevention unasked only when it was "plainly small"; anything larger became an interview question with accepting the race as one option, and `/pln-pr` held such a race and kept the PR a draft until the owner answered. So once a fix was big, the owner was asked to weigh a timing window. Observed: a plan designed a lock around sending a confirmation email in case a staff member cancelled the date at the same moment, flagged it at the approval gate because it was large, and the walk asked whether to build it in this run; when the owner quoted the repository's rule that a later human action is handled in the next decision, the follow-up still offered keeping the lock, with a millisecond-by-millisecond example. Every race now goes through the order test. A result that running either operation entirely first would also have produced is a timing outcome — someone acted a moment too late, the way an email still goes out when Undo is clicked at the last second — and it is correct: research gives it no prevention, the interview records nothing, and PR reviewers do not report it. A result neither order produces is a defect, and it is fixed without asking whatever the prevention adds, with the simplest prevention that closes it, preferring one that lets the next decision read the newer fact over one that stops the earlier work. A repository's own rule about races or human actions decides which results count as correct.
+- **No race reaches the user as a question.** The interview's "accept it" question is gone. A race prevention never goes on the approval gate's "worth a look" line, though the gate still lists it and a strike still accepts the risk. The only race-related question left is the existing one about reversing behavior the code documents as deliberate, when every prevention would. In `/pln-pr`, a race on the branch is never held: the merge always names a `race_prevention` unless the owner's recorded constraints rule out both repairs, a race a fix introduced reopens that fix, and a CI or final-gauntlet race that is a timing outcome repairs the test that assumed one order. `held` remains only for a serious finding the check of the fixes notices.
+
 ## 1.151.0 — 2026-12-14
 
 ### Changed

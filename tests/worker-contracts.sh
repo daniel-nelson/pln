@@ -626,6 +626,12 @@ for f in "$pr_merge" "$REPO_DIR/src/phases/pln/interview.core.md" "$interview" "
     "$(basename "$f") lost the example of a timing outcome"
   has "$f" 'that rule decides which results count as' \
     "$(basename "$f") lets the order test override the repository's own race rule"
+  has "$f" 'Only orders the system allows count: an operation that finished, or that someone was told had finished, before the other began stays first' \
+    "$(basename "$f") lets the order test reorder operations that did not overlap"
+  has "$f" 'where the code needs one first — a record saved before the event that names it — the other order is itself a defect' \
+    "$(basename "$f") accepts an order the code forbids as a timing outcome"
+  has "$f" 'The result is what each person and caller was shown as well as what is stored' \
+    "$(basename "$f") judges the order test on stored data alone"
 done
 has "$REPO_DIR/src/phases/pln-pr/review.core.md" 'A race whose result one order would give is not a finding' \
   'PR reviewers report timing outcomes as races'

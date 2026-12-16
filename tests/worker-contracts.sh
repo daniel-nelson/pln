@@ -459,9 +459,13 @@ hasnt "$interview" 'the source state the assignment names already has it' \
   'item research still tags an origin by whether the code exists'
 has "$interview" "preferring one the project's own tools already offer" \
   "item research no longer prefers the project's own simplest prevention"
-has "$interview" 'what it still leaves possible (or `nothing`) beside the complete prevention and what that one adds' \
-  'item research no longer weighs the simple prevention against the complete one'
-has "$interview" 'paths with their origins, ordering, consequence, likelihood evidence, and prevention with what it adds and what it leaves possible' \
+hasnt "$interview" 'beside the complete prevention' \
+  'item research still offers a prevention that only makes a race defect rarer'
+has "$interview" 'Its prevention makes every ordering land on a result one of the two orders would give' \
+  'item research proposes a prevention that leaves a race defect open'
+has "$interview" 'whether it is a timing outcome or a defect' \
+  'item research does not classify an interleaving by the order test'
+has "$interview" 'paths with their origins, ordering, consequence, whether it is a timing outcome or a defect, likelihood evidence, and for a defect its prevention with what it adds and what it leaves possible' \
   'the Interleavings field no longer carries origins and what the prevention leaves possible'
 has "$interview" 'Two consequences are two entries' \
   'item research merges distinct consequences into one interleaving'
@@ -590,9 +594,12 @@ has "$pr_merge" 'any other `**Decision (agent` entry' \
 # notices, is held and the PR stays a draft. 1.147.0: whether a race's
 # prevention is small is the interview's judgment, not a list of banned shapes;
 # the merge names the prevention and what it still leaves possible.
+# 1.152.0: size is out of it. A race is a defect only when neither order gives
+# its result; a timing outcome (a person a moment too late) is correct and is
+# never prevented, reported or asked about, and a defect is always fixed.
 for f in "$pr_merge" "$REPO_DIR/src/phases/pln/interview.core.md"; do
-  has "$f" 'whether the prevention is small is a judgment, and no list defines it' \
-    "$(basename "$f") does not judge whether a race prevention is small"
+  hasnt "$f" 'whether the prevention is small is a judgment' \
+    "$(basename "$f") still decides whether to fix a race by the size of its prevention"
   has "$f" 'contradicts no deliberate existing design and opens no interleaving of its own' \
     "$(basename "$f") lost the shared conditions for taking a race prevention unasked"
 done
@@ -604,8 +611,32 @@ has "$pr_merge" 'Record `race_prevention: fix` or `race_prevention: smaller_fix`
   'PR merge does not record which repair prevents a race or what it leaves possible'
 has "$pr_merge" "except on a race finding, whose \`fix\` and \`smaller_fix\` the race paragraph below judges" \
   'PR merge both forbids and requires judging a race smaller_fix'
-has "$pr_merge" 'When neither repair meets all three conditions, it gets no repair key' \
-  'PR merge no longer holds a race with no small prevention'
+hasnt "$pr_merge" 'When neither repair meets all three conditions' \
+  'PR merge still holds a race whose prevention is not small'
+has "$pr_merge" 'A race on the branch is fixed, never held, and a timing outcome is not a race finding' \
+  'PR merge holds a race for the user, or reports a timing outcome as a race'
+has "$pr_merge" 'its `breaks_if_shipped` does not survive and it is dropped as a preference' \
+  'PR merge keeps a timing outcome as a finding'
+has "$pr_merge" 'reopens that fix'"'"'s repair key with a `race_prevention`' \
+  'post-fix adjudication holds a race a fix introduced for the user'
+has "$pr_merge" 'so its `race_prevention` is the `fix` that repairs that test' \
+  'race judge holds a CI timing outcome instead of repairing the test that assumed one order'
+for f in "$pr_merge" "$REPO_DIR/src/phases/pln/interview.core.md" "$interview" "$REPO_DIR/src/phases/pln-pr/review.core.md"; do
+  has "$f" 'the way an email still goes out when Undo is clicked at the last second' \
+    "$(basename "$f") lost the example of a timing outcome"
+  has "$f" 'that rule decides which results count as' \
+    "$(basename "$f") lets the order test override the repository's own race rule"
+  has "$f" 'Only orders the system allows count: an operation that finished, or that someone was told had finished, before the other began stays first' \
+    "$(basename "$f") lets the order test reorder operations that did not overlap"
+  has "$f" 'where the code needs one first — a record saved before the event that names it — the other order is itself a defect' \
+    "$(basename "$f") accepts an order the code forbids as a timing outcome"
+  has "$f" 'The result is what each person and caller was shown as well as what is stored' \
+    "$(basename "$f") judges the order test on stored data alone"
+done
+has "$REPO_DIR/src/phases/pln-pr/review.core.md" 'A race whose result one order would give is not a finding' \
+  'PR reviewers report timing outcomes as races'
+has "$REPO_DIR/src/phases/pln/review-approval.core.md" 'It is never on the "worth a look" line and never walked unless the user strikes it' \
+  'approval gate flags a race prevention for the user to weigh'
 has "$pr_merge" 'produce only what its `race_residual`, recorded before the fix, names' \
   'post-fix verifier fails a race repair for the residual the merge recorded'
 has "$pr_merge" 'which is the residual already judged, not a reopening' \
@@ -999,12 +1030,12 @@ for host in claude codex; do
     "$host fix worker can rewrite a test the review read to make it pass"
   has "$WORK/$host/phases/pln-pr/fix.md" 'A fix fails when `git diff --name-status <Settled candidate> <candidate commit>` shows it modifying, deleting or renaming a test file' \
     "$host second pass does not check that a fix left the reviewed tests alone"
-  has "$WORK/$host/phases/pln-pr/fix.md" 'except a race finding on the branch'"'"'s own code, which is held for the user rather than filed' \
-    "$host fix phase files an unfixed test-only race instead of holding the PR"
-  has "$WORK/$host/phases/pln-pr/fix.md" 'A race finding is the exception: left unbuilt for that reason, it is held, not deferred or filed' \
-    "$host coordinator defers and files a test-only race left unbuilt"
-  has "$WORK/$host/phases/pln-pr/fix.md" 'unless it is a race finding, which you name as held' \
-    "$host fix worker names a test-only race left unbuilt as deferred"
+  has "$WORK/$host/phases/pln-pr/fix.md" 'except a race finding on the branch'"'"'s own code, which the merge gives a `race_prevention` and which is built like any other' \
+    "$host fix phase files or holds a test-only race instead of building its prevention"
+  hasnt "$WORK/$host/phases/pln-pr/fix.md" 'it is held, not deferred or filed' \
+    "$host coordinator still holds a race left unbuilt for the user"
+  has "$WORK/$host/phases/pln-pr/fix.md" 'unless it is a race finding with a `race_prevention`, which you build' \
+    "$host fix worker leaves a test-only race prevention unbuilt"
   hasnt "$WORK/$host/phases/pln-pr/fix.md" 'adds no new lock, queue, table, background job or retry loop' \
     "$host fix worker still judges its own race repair by a fixed list"
   has "$WORK/$host/phases/pln-pr/fix.md" 'with a `race_prevention` is built through the repair that field names' \
@@ -1029,8 +1060,12 @@ for host in claude codex; do
     "$host a CI race reaches a fix cluster without the merge's judgment"
   has "$WORK/$host/phases/pln-pr/ship-watch.md" 'A race goes to Step 9'"'"'s race judge first' \
     "$host a final-gauntlet race reaches a fix cluster without the merge's judgment"
-  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'for a race, Step 9'"'"'s race judge stages it, and a race it holds dispatches nothing' \
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'for a race, Step 9'"'"'s race judge stages it first' \
     "$host CI watch dispatch skips the race judge"
+  has "$WORK/$host/phases/pln-pr/ship-watch.md" 'A race is never held for the owner' \
+    "$host a CI race is held for the owner"
+  hasnt "$WORK/$host/phases/pln-pr/ship-watch.md" 'a race it holds' \
+    "$host CI watch still holds a race the judge did not fix"
   hasnt "$WORK/$host/phases/pln-pr/ship-watch.md" 'retry loop' \
     "$host PR body still explains a hold by a fixed list of race-fix shapes"
   # 1.147.0: a race fixed without asking is named, from the merge's record,
@@ -1160,10 +1195,14 @@ for host in claude codex; do
     "$host a CI fix still triggers a fresh review classification"
   has "$WORK/$host/phases/pln-pr/fix.md" 'one the check of the fixes notices later is held for the user when serious and otherwise dropped' \
     "$host remainder rule still repairs what a later round notices"
-  has "$WORK/$host/phases/pln/interview.md" 'with accepting it as the floor option' \
-    "$host an interleaving question has no accept floor"
-  has "$WORK/$host/phases/pln/interview.md" "The accept option's own line names the consequence, the surface and the likelihood basis" \
-    "$host an accepted interleaving is recorded without what /pln-pr needs to honour it"
+  hasnt "$WORK/$host/phases/pln/interview.md" 'with accepting it as the floor option' \
+    "$host interview still asks the user whether to accept a race"
+  has "$WORK/$host/phases/pln/interview.md" 'it is a defect, and the plan fixes it without asking, whatever the prevention adds and however large it is' \
+    "$host interview does not fix a race defect without asking"
+  has "$WORK/$host/phases/pln/interview.md" 'take no prevention, ask nothing and record nothing' \
+    "$host interview prevents or asks about a timing outcome"
+  has "$WORK/$host/phases/pln/interview.md" 'it is the only question a race reaches' \
+    "$host interview leaves a race question besides a documented-design reversal"
   has "$WORK/$host/phases/pln/interview.md" 'Documented behavior is not changed as a side effect' \
     "$host interview does not consume the research envelope's documented behavior"
   has "$WORK/$host/phases/pln/interview.md" 'with keeping the current behavior as one option, one reversal per question' \
@@ -1172,7 +1211,7 @@ for host in claude codex; do
     "$host a reversal written into the section after step 6 is never compared"
   has "$WORK/$host/phases/pln/interview.md" 'agent-written item text, a `Decision (agent)` or a disclosed decision never exempts it' \
     "$host agent-written plan text exempts a reversal of documented behavior"
-  has "$WORK/$host/phases/pln/interview.md" 'is settled by that interleaving question and not asked again here' \
+  has "$WORK/$host/phases/pln/interview.md" 'is asked about here once, and the interleaving is not asked about separately' \
     "$host one documented design can be asked about twice"
   has "$WORK/$host/phases/pln/interview.md" 'gets its Reversals line and no gate disclosure' \
     "$host an asked reversal is repeated at the gate"

@@ -43,6 +43,8 @@ Rules:
 - Keep raw command output, long excerpts, exhaustive file lists, and discarded paths in the evidence file, never the envelope.
 - Measure and trim before you finalize, rather than learning the limit from a rejection. Write the draft envelope to the result path, measure it with `wc -c`, and while it exceeds the assigned budget, trim and measure again: move detail into the evidence file, cut `SUMMARY` to what changes a decision, and drop references that support no decision-relevant claim. Every field above stays present at every size — trim what a field says, never the field itself. Do not report the result until a measurement shows it fits.
 - Do not implement, edit product files, commit, or broaden the assigned scope.
+- **Give every command closed stdin.** Run it with `</dev/null` unless you pipe input into it, so a stray `cat` or prompt fails at once instead of waiting forever. A `timeout` bounds only the command it wraps: put it around a whole multi-step script, not one step of it.
+- **Leave nothing running when you return.** Before your final response, every background command, monitor or agent you started has exited or been stopped, including a command the host moved to the background for you. Stop one you no longer need. Await one whose output you still need, and never start a replacement beside it: a backgrounded command with no output yet may be hung, not slow, so stop it before you rerun anything in its place.
 - Your final chat response is exactly one line: `RESULT_FILE=<absolute envelope path>`.
 
 WORKER_ONLY_SENTINEL_CONTEXT_ENVELOPE_V1

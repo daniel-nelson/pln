@@ -8,11 +8,13 @@ A final response is allowed only when control genuinely returns to the user: one
 
 **Before any final response, run the terminal-state audit:**
 
-1. Reconcile every native worker, worker-group, background-task, and command-session handle; a quiet wait or missing notification is not terminal evidence.
+1. Reconcile every native worker, worker-group, background-task, and command-session handle, including background work a worker left running when it handed back; a quiet wait or missing notification is not terminal evidence.
 2. Consume every completed result and advance its durable manifest/ledger state before deciding what remains.
 3. Run the phase's deterministic finish check when one exists, and inspect the durable cursor for ready, running, blocked, recoverable, or unintegrated work.
 
 If anything nonterminal remains, wait, poll, recover, integrate, or dispatch it now in this turn. Never say work is continuing autonomously and then send a final response. Durable manifests and goals support recovery after a real interruption; they do not make voluntary detachment a valid scheduling strategy.
+
+**A worker that hands back with background work of its own still running is not finished.** The host says so in that worker's completion. Leave its result unread and continue the worker once, asking it to stop or await every background task it started and to name each with its outcome; its next completion carries the result. If that completion still reports work running, stop each task it names yourself. This is the one stop the user did not ask for, and it reaches only the worker's leftover tasks, never a worker that is still running. A worker listed as completed, or a process listing filtered by a guessed name, cannot see those tasks: neither shows that nothing is running. Observed: a verifier handed back clean with a shell blocked on stdin, and the run opened its PR, closed, and showed that shell as still running for fourteen hours.
 
 ### Holding output until the work quiesces
 

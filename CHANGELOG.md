@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.153.0 — 2026-12-17
+
+### Changed
+
+- **A worker leaves nothing running when it hands back, and a run does not finish while a worker's leftover task is still open.** Observed: a `/pln-pr` post-fix verifier ran a probe script with a stray `cat >` line that blocked forever on stdin; the host moved it to the background with no output, the verifier read the silence as a slow type-check, started a second probe beside it, and handed back `post-fix: clean` with the first still running. The run consumed the result, opened and watched the PR, and closed, and the host showed the verifier "waiting on 1 shell" for fourteen hours until the user asked; when they did, the run said nothing was running, having checked only the agent list and a process grep that could not match a bare `cat`. The shared worker contract now says to run every command with `</dev/null` unless input is piped into it, to put a `timeout` around a whole multi-step script rather than one step, and to stop or await every background command, monitor or agent before returning, including one the host backgrounded, never starting a replacement beside a backgrounded command that has produced no output. On the coordinator side, a worker whose completion says it left work running is not finished: its result stays unread while the worker is continued once to settle that work, and if it hands back again with work still running the coordinator stops those leftover tasks itself. The terminal-state audit counts them, and a completed agent status or a filtered process listing no longer counts as evidence that nothing is running. Claude's `TaskStop` rule, which read as forbidding that stop, now covers Agents only.
+
 ## 1.152.0 — 2026-12-15
 
 ### Changed

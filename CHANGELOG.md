@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.154.0 — 2026-12-17
+
+### Changed
+
+- **Options are lettered after they are ordered, so the first is always `a)`.** Style said to put the recommended option first, as `a)`, and a walk question did move its recommendation to the top, but it kept the letter it had held behind the entry as written, so the user saw `b)` above `a)` and could answer the wrong letter. The rule now says to order the options, recommended first, and then letter them down the page, and that a moved option never keeps its old letter. one-by-one's matching rule says to re-letter as well as reorder.
+
 ## 1.153.0 — 2026-12-17
 
 ### Changed

@@ -16,7 +16,7 @@ The skill discovers verification commands by:
 
 ### Discrete option choices
 
-Use lowercase letters: `a) **Label** — short description`, whenever the user must pick an alternative. Put the recommended option first, as `a)`, including when a follow-up changes the recommendation.
+Use lowercase letters: `a) **Label** — short description`, whenever the user must pick an alternative. Order the options, recommended first, then letter them `a)`, `b)`, `c)` down the page: the first is always `a)`, and a moved option never keeps its old letter.
 
 ```
 When does verification run?
@@ -30,7 +30,7 @@ c) **Full at end, plus on demand** — no per-item checks, single gauntlet at ta
 
 Every description answers the same questions in the same order. Above, that is what happens per item and then what happens at the end. Parallel shape, not parallel length: say the shortest true thing about each option and don't pad one to match another.
 
-Exactly one space after `a)`, `b)`, `c)`. Never break alignment by varying the post-paren whitespace.
+Exactly one space after `a)`, `b)`, `c)`.
 
 ### Say which option you would take
 

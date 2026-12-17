@@ -926,8 +926,10 @@ for host_out in "$real_c" "$real_x"; do
     has "$g" '### Say which option you would take' "$g lost the rule that a question states the agent's view"
     # 1.137.0: the recommendation has a stable position, including after a
     # follow-up changes the pick and when "as written" is another option.
-    has "$g" 'Put the recommended option first, as `a)`' "$g lets the recommended answer move away from a)"
-    has "$g" 'including when a follow-up changes the recommendation' "$g keeps stale letters after a recommendation changes"
+    # 1.154.0: letters follow display order. A walk moved its recommendation
+    # above the entry as written and showed `b)` above `a)`.
+    has "$g" 'recommended first, then letter them `a)`, `b)`, `c)` down the page' "$g lets the recommended answer move away from a)"
+    has "$g" 'a moved option never keeps its old letter' "$g keeps stale letters after options are reordered"
     hasnt "$g" 'with "as written" as `a)`' "$g forces as-written ahead of a recommended change"
     has "$g" 'b) wins only if <what would change it>' "$g lost the view line naming what would change it"
     has "$g" "I can't pick: this turns on <what>, which only you know" "$g lost the line for a question the agent cannot call"

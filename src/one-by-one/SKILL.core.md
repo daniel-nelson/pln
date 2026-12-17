@@ -152,7 +152,7 @@ Every delivery follows this shape:
      b) **Log them out** — keep today's behavior; they sign in again.
      ```
 
-     The recommended option is always `a)`, also when a question in Step 3 changes your mind — then reorder. Each option is `a) **Label** — what happens`, one line. If nothing you can name makes one option better, write `I can't pick: this turns on <what>, which only you know.` in place of the `I'd take` line. Don't add `Continue?` after the options.
+     The recommended option is always `a)`, also when a question in Step 3 changes your mind — then reorder and re-letter, so the first is always `a)`. Each option is `a) **Label** — what happens`, one line. If nothing you can name makes one option better, write `I can't pick: this turns on <what>, which only you know.` in place of the `I'd take` line. Don't add `Continue?` after the options.
    - **DO** — end with the ask itself ("Tell me once you've rotated it."). Don't add `Continue?` on top of it.
    - **KNOW, with more items still to go** — end with `Continue?` on its own line.
    - **KNOW, and it's the last item** — end with a line that names what comes next, drawn from `Returns to:`, then `Continue?`. For example: `That's the last item. Next, back to the plan: which release version to use. Continue?` If `Returns to: nothing`, end with `That's the last item.` alone. Never end on `That's the last item.` by itself when there is a main flow to return to.

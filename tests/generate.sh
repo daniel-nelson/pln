@@ -1781,6 +1781,8 @@ for host_out in "$real_c" "$real_x"; do
       "$f lets a question go out before the calls ahead of it have returned"
     has "$f" 'until a result has arrived for every call this turn sent' \
       "$f does not say how to tell a receipt from a result"
+    has "$f" 'never holds a question up for work it does not need' \
+      "$f makes a question wait for work only a later one uses"
     has "$f" 'says nothing, or sends the whole question again' \
       "$f lets a woken run shorten its open question"
   done

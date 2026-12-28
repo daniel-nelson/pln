@@ -136,6 +136,12 @@ Show the user the master plan in one message, with enough in it to adopt on with
   When the triage line names no entries, option a has nothing to walk: drop it, letter the three ship shapes a, b and c, and letter the reopen option d, restoring the four-way shape.
 
   **Review depth rides on the same answer.** A ship option takes the full PR-time roster. Adding `light` or `no review` to the letter cuts that to the broad reviewer alone, or skips review entirely. Offer it in one line under the prompt rather than as more lettered options — this is the one moment the user is already deciding how much ceremony the branch gets, and the answer is what keeps `{{PLN_PR_CMD}}` from stopping to ask later.
+<!-- pln:only claude -->
+
+  **Suggest `/compact` when the conversation is already long.** Before composing this message, run `{{OUTPUT_ROOT}}/bin/pln-context-size`. On `SUGGEST_COMPACT=yes` the message ends with one line under everything else: "This conversation is long (about <CONTEXT_TOKENS, rounded>k tokens). To start the build fresh, type `/compact` first, then send your letter." On `no` there is no line, and nothing is said about size. Only the user can run `/compact`, and this is the one stop where they are already answering; once they have chosen, start building whatever the size, and never stop to suggest it.
+
+  Before sending a gate that carries the line, write the prompt's lettered options and every numbered entry's address with its title into the dashboard's Open questions, exactly as this message shows them. A letter sent after the compaction is read against that record, never against the summary, which can lose which letter was which. Adoption, or the next gate shown, clears it.
+<!-- pln:endonly -->
 
 **When no review ran** — `plan_review` is off, the user skipped it, or the plan predates review — include no empty findings machinery. The entries under the rows are disclosed decisions only. Do not claim a reviewer or clean result.
 

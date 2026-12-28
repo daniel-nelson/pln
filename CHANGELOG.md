@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.157.0 — 2026-12-28
+
+### Changed
+
+- **When a plan is ready to approve and the conversation is already long, Claude Code's `/pln` suggests compacting first.** From about 250,000 tokens, the approval message ends with one line: type `/compact` first, then send your letter. Observed across twelve approved plans in one user's transcripts: ten were approved at roughly 240,000 to 440,000 tokens, and compacting and reloading brings that to about 125,000 to 170,000. One recent run compacted by itself eleven minutes after approval, between two items, and worked from a cut-off copy of `/pln` for several minutes before rereading it. A skill cannot run `/compact`, so this is a suggestion at the one stop where you are already answering; ignoring it costs nothing, and pln never stops for it after you have chosen. The lettered options are saved to the plan before the line is shown, so a letter sent after compacting still means the option you saw. The size comes from the new `bin/pln-context-size`, which reads the session's own transcript and suggests nothing when it cannot. Codex builds are unchanged, because no way to read the size there has been verified, and `/auto-pln` never shows the line.
+- **Deployment steps left from an earlier pull request come up only when you start a new plan.** The check ran in the sweep that begins every invocation, and a compaction reruns that sweep. Observed: a user compacted, told the run to continue, and was asked whether another pull request's deploy was finished instead of getting the review they were waiting for. The check now runs in a new plan's pre-flight and nowhere else: not when a plan is continued, not after a compaction, and not in `/pln-pr`. Someone who only ever uses `/pln-pr` is no longer asked; the steps still sit at the top of the to-do list. `/auto-pln` does not ask either.
+
 ## 1.156.0 — 2026-12-28
 
 ### Changed

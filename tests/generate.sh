@@ -1942,15 +1942,20 @@ has "$real_x/SKILL.md" 'Trigger explicitly via `$pln <task>`' \
 obo_c="$real_c/one-by-one/SKILL.md"
 obo_x="$real_x/one-by-one/SKILL.md"
 
-# It starts only when the user types it. Claude Code enforces that with a
-# frontmatter flag, which is Claude Code's field and not the spec's; Codex
+# It starts only when the user types it. On Claude Code the description says so:
+# the disable-model-invocation flag would also hide the skill from the model, so
+# naming it mid-sentence ("give them to me /one-by-one") would not load it. Codex
 # enforces it with agents/openai.yaml, a tracked static file beside the build.
-fm_of "$obo_c" | grep -qxF 'disable-model-invocation: true' \
-  || fail "the claude one-by-one frontmatter lacks disable-model-invocation: true"
-fm_of "$obo_x" | grep -q '^disable-model-invocation:' \
-  && fail "the codex one-by-one frontmatter carries Claude Code's disable-model-invocation"
-fm_of "$REPO_DIR/one-by-one/SKILL.md" | grep -qxF 'disable-model-invocation: true' \
-  || fail "the tracked one-by-one placeholder lacks disable-model-invocation: true"
+for f in "$obo_c" "$obo_x" "$REPO_DIR/one-by-one/SKILL.md"; do
+  fm_of "$f" | grep -q '^disable-model-invocation:' \
+    && fail "$f sets disable-model-invocation, so naming one-by-one mid-sentence would not load it"
+done
+for f in "$obo_c" "$obo_x"; do
+  fm_of "$f" | grep -qF 'Engage ONLY when the user explicitly types' \
+    || fail "$f's description does not limit one-by-one to a user who types it"
+  fm_of "$f" | grep -qF 'including mid-sentence' \
+    || fail "$f's description does not say one-by-one can be named mid-sentence"
+done
 obo_yaml="$REPO_DIR/one-by-one/agents/openai.yaml"
 git -C "$REPO_DIR" ls-files --error-unmatch -- one-by-one/agents/openai.yaml >/dev/null 2>&1 \
   || fail "one-by-one/agents/openai.yaml is not tracked; Codex would invoke one-by-one implicitly"
@@ -1993,6 +1998,15 @@ for f in "$real_x/phases/pln/finish-ship.md" "$real_x/phases/pln-pr/ship-watch.m
   has "$f" 'To take these one at a time, type `$one-by-one`.' "$f does not offer \$one-by-one under the user's steps"
 done
 
+# An item still waiting on the user is sent again whole, last in the turn. The
+# rule was once "Don't redeliver the item", and a run answered each background
+# result with "Step 5 is still waiting on you" about a step not on screen.
+for f in "$obo_c" "$obo_x"; do
+  has "$f" 'with no tool call after it' "$f does not keep the item last in the turn"
+  has "$f" 'the whole item again, from step marker to closing line' "$f does not send a waiting item again whole"
+  hasnt "$f" "Don't redeliver the item" "$f forbids sending a waiting item again"
+done
+
 # Lists live under pln's state dir, never the maintainer's old ~/.one-by-one.
 for f in "$obo_c" "$obo_x"; do
   hasnt "$f" '.one-by-one/' "$f still names a ~/.one-by-one list path"
@@ -2005,7 +2019,7 @@ done
 # rules instead of pln's Style include partly to stay short enough not to need
 # them — so the whole file must fit, or a long session loses its tail, which is
 # "Turning it off". 22500 bytes is that window at this corpus's measured ~4.5
-# bytes per token, with no margin: the claude build is ~22,100 bytes. 4.5 is the
+# bytes per token, with no margin: the claude build is ~22,400 bytes. 4.5 is the
 # corpus average, not this file's measured ratio, so treat a build near the
 # ceiling as at risk and trim it rather than move the number.
 #

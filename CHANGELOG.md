@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.155.0 — 2026-12-28
+
+### Changed
+
+- **one-by-one keeps the whole item on screen while it waits for you.** Its rule for a background result landing on an open item said "Don't redeliver the item", so each one ended in a line such as "Step 5 is still waiting on you", about a step that had scrolled away. Observed: one step was sent in full and then buried under edits to the list file and the messages that followed, and the next was never sent in full at all; the turn ended "Step 5 above is waiting on you", and the user had to ask to see it, twice in one list. Now every file edit and dispatch comes first and the whole item is the last thing in the turn. When a background result or a message arrives while an item waits, the reply is at most one line of news and then the whole item again. `/pln` solves the same problem by leaving results unread while a question is open; one-by-one cannot, because its background work is meant to land while you answer.
+- **`/one-by-one` works in the middle of a message**, as in "what are the next steps? give them to me /one-by-one". The Claude Code build set `disable-model-invocation: true`, which kept the model from loading the skill at all, so only a message that began with the command started it. The flag is gone, as it already was for `/auto-pln`. The description still limits the skill to a user who types the command, but on Claude Code that is now an instruction rather than something the host enforces, and the description takes up a little context in every session. How Codex starts it is unchanged.
+
 ## 1.154.0 — 2026-12-17
 
 ### Changed

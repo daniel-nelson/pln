@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.156.0 — 2026-12-28
+
+### Changed
+
+- **A question stays the last thing on screen, and is never replaced by a one-line version of itself.** In some Claude Code sessions a tool call returns only a receipt, and its output prints when the result is delivered. Observed: a run saved its question to the plan and fired its notifications, took an older script's result as proof that those had finished, and sent the question. The plan diff and two notification rows then printed over it and woke the run, which wrote "Which wording would you like for that email: a), b) or c)?" about two draft emails that had scrolled away. In one user's last three weeks of transcripts, a run was woken 120 times with a question open, and 56 of those ended in a shortened question; 42 of the 56 came from a late result like this one. Now a run gets the result of every call it sent before it writes the question. Slow work that only a later question needs is started in the background and never holds the current one up. If something of its own prints below an open question anyway, it sends the whole question again. When the only news is that a background worker finished, it still says nothing. This covers `/pln` and `/pln-pr`, and one-by-one also waits for its results before sending an item.
+
 ## 1.155.0 — 2026-12-28
 
 ### Changed

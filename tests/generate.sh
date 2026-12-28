@@ -1768,6 +1768,28 @@ for f in "$real_c/phases/pln/interview.md" "$real_x/phases/pln/interview.md"; do
     "$f lost the late pre-flight mandate from the follow-up triggers"
 done
 
+# ─── the question is the last thing on screen ────────────────────────────────
+# Where a tool call returns only a receipt, its output prints when the result is
+# delivered. A run whose Poll returned an older script's result sent its question
+# and then had a diff printed over it, and answered the wake-up with a one-line
+# stub of the question. The phases carry both halves; the claude router carries
+# the first, because the readiness questions come before any phase file is read.
+for host_out in "$real_c" "$real_x"; do
+  for f in "$host_out"/phases/pln/{outline,interview,review-approval,blocker,finish-ship}.md \
+           "$host_out"/phases/pln-pr/{blocker,ship-watch}.md; do
+    has "$f" 'everything sent before it has come back first' \
+      "$f lets a question go out before the calls ahead of it have returned"
+    has "$f" 'until a result has arrived for every call this turn sent' \
+      "$f does not say how to tell a receipt from a result"
+    has "$f" 'never holds a question up for work it does not need' \
+      "$f makes a question wait for work only a later one uses"
+    has "$f" 'says nothing, or sends the whole question again' \
+      "$f lets a woken run shorten its open question"
+  done
+done
+has "$real_c/SKILL.md" "Write the text only once every call's own result is back" \
+  "the claude router lets a late notification result print over a question"
+
 # ─── a plan wider than one wave still asks its first question early ───────────
 # The held-output rule releases when the work quiesces, and waves made "the
 # work" bigger than the items the walk has reached: a plan needing four waves
@@ -2003,6 +2025,7 @@ done
 # result with "Step 5 is still waiting on you" about a step not on screen.
 for f in "$obo_c" "$obo_x"; do
   has "$f" 'with no tool call after it' "$f does not keep the item last in the turn"
+  has "$f" "get each one's result, then send the item" "$f sends the item before its edits have come back"
   has "$f" 'the whole item again, from step marker to closing line' "$f does not send a waiting item again whole"
   hasnt "$f" "Don't redeliver the item" "$f forbids sending a waiting item again"
 done

@@ -1,9 +1,6 @@
 ---
 name: one-by-one
-description: "Deliver information to the user one item at a time, in plain language, backed by a durable list file so nothing is forgotten across a long conversation. Engage ONLY when the user explicitly types `{{ONE_BY_ONE_CMD}}` — do not auto-engage based on phrases like \"that's too much information\" or \"slow down\"; those just call for a shorter, plainer reply, not this mode. Lasts only as long as its list, then hands back to the work that was underway. `{{ONE_BY_ONE_CMD}} off` ends it early."
-<!-- pln:only claude -->
-disable-model-invocation: true
-<!-- pln:endonly -->
+description: "Deliver information to the user one item at a time, in plain language, backed by a durable list file so nothing is forgotten across a long conversation. Engage ONLY when the user explicitly types `{{ONE_BY_ONE_CMD}}`, anywhere in their message, including mid-sentence — do not auto-engage based on phrases like \"that's too much information\" or \"slow down\"; those just call for a shorter, plainer reply, not this mode. Lasts only as long as its list, then hands back to the work that was underway. `{{ONE_BY_ONE_CMD}} off` ends it early."
 ---
 
 # one-by-one

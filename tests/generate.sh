@@ -1942,15 +1942,20 @@ has "$real_x/SKILL.md" 'Trigger explicitly via `$pln <task>`' \
 obo_c="$real_c/one-by-one/SKILL.md"
 obo_x="$real_x/one-by-one/SKILL.md"
 
-# It starts only when the user types it. Claude Code enforces that with a
-# frontmatter flag, which is Claude Code's field and not the spec's; Codex
+# It starts only when the user types it. On Claude Code the description says so:
+# the disable-model-invocation flag would also hide the skill from the model, so
+# naming it mid-sentence ("give them to me /one-by-one") would not load it. Codex
 # enforces it with agents/openai.yaml, a tracked static file beside the build.
-fm_of "$obo_c" | grep -qxF 'disable-model-invocation: true' \
-  || fail "the claude one-by-one frontmatter lacks disable-model-invocation: true"
-fm_of "$obo_x" | grep -q '^disable-model-invocation:' \
-  && fail "the codex one-by-one frontmatter carries Claude Code's disable-model-invocation"
-fm_of "$REPO_DIR/one-by-one/SKILL.md" | grep -qxF 'disable-model-invocation: true' \
-  || fail "the tracked one-by-one placeholder lacks disable-model-invocation: true"
+for f in "$obo_c" "$obo_x" "$REPO_DIR/one-by-one/SKILL.md"; do
+  fm_of "$f" | grep -q '^disable-model-invocation:' \
+    && fail "$f sets disable-model-invocation, so naming one-by-one mid-sentence would not load it"
+done
+for f in "$obo_c" "$obo_x"; do
+  fm_of "$f" | grep -qF 'Engage ONLY when the user explicitly types' \
+    || fail "$f's description does not limit one-by-one to a user who types it"
+  fm_of "$f" | grep -qF 'including mid-sentence' \
+    || fail "$f's description does not say one-by-one can be named mid-sentence"
+done
 obo_yaml="$REPO_DIR/one-by-one/agents/openai.yaml"
 git -C "$REPO_DIR" ls-files --error-unmatch -- one-by-one/agents/openai.yaml >/dev/null 2>&1 \
   || fail "one-by-one/agents/openai.yaml is not tracked; Codex would invoke one-by-one implicitly"

@@ -24,7 +24,7 @@ So when an answer calls for work, in the same reply:
 
 1. **Dispatch it to a background sub-agent** — how is under **Background agents** below. One agent per piece of work.
 2. **Record it** in the file under `## Work`: the item number, what the agent was asked to do, its name or id, and `running`.
-3. **Deliver the next item.**
+3. **Deliver the next item**, after the other two.
 
 You do not do the work yourself in the foreground between items — no edits, test runs, or commits in your own turn. Dispatching is a single tool call, so it costs the user nothing.
 
@@ -52,7 +52,7 @@ You do not do the work yourself in the foreground between items — no edits, te
 - **They explicitly ask for it now and want to watch** ("do that one now before we go on"). Do it, then continue.
 - **A later item cannot be asked until some work is finished** — for example, they can't test a login that isn't switched on yet. Dispatch that work as early as you can, put the item that depends on it last, and deliver everything else while it runs. If it's still running when only that item remains, say in one line what you're waiting on and roughly how long, so they can walk away.
 
-**When an agent reports back while an item is open,** update its line in `## Work` (`done` with the evidence, or `stuck` with why) with at most one line to the user, per the hard rules. If it sent back a question for the user, append it to the list as a new DECIDE item; it arrives in its turn. If it failed, decide whether to re-dispatch with a better brief or tell the user, and add an item if they need to choose.
+**When an agent reports back while an item is open,** update its line in `## Work` (`done` with the evidence, or `stuck` with why), then send the whole item again, per the hard rules. If it sent back a question for the user, append it to the list as a new DECIDE item; it arrives in its turn. If it failed, decide whether to re-dispatch with a better brief or tell the user, and add an item if they need to choose.
 
 If an answer changes a later item, or makes it moot, edit that item in the file. If it changes work already running, message that agent. Looking something up to answer a question the user asks about the current item is always fine.
 
@@ -61,13 +61,13 @@ If the harness has no background sub-agents, fall back to queuing: record each p
 ## Hard rules
 
 - **One item per turn.** Exactly one thing to know, or one thing to decide, or one thing to do. Never two because they "go together."
-- **Re-read the list file before every reply while the mode is on**, including replies that only answer a question about the current item. The file, not your memory, is what keeps anything from being lost over a long conversation; skipping the re-read is how the mode decays into the wall of text it exists to prevent.
+- **Re-read the list file before every reply while the mode is on**, including replies that only answer a question about the current item. The file, not your memory, is what keeps anything from being lost over a long conversation.
 - **Questions do not advance the list.** The user may spend ten turns on item 3. Item 3 stays current until they signal they're done with it.
 - **Anything you were about to say that didn't fit goes on the list, not in the reply.** When you catch yourself writing a second point, stop, append it as an item, and deliver the first one only.
 - **New things discovered mid-conversation get appended immediately**, before you reply. A fact you surface while answering a question is a future list item, not a bonus paragraph.
 - **Never re-plan the list from memory.** If you think the list is stale or wrong, read the file and edit it — don't rebuild it from what you remember.
 - **No foreground work between items.** Record the decision, dispatch its work, deliver the next item — all in one reply, unless a `{{PLN_CMD}}` run's rules govern ([Dispatch as you go](#dispatch-as-you-go)).
-- **Don't interrupt an open question.** If a background job finishes or some other notification arrives while an item is waiting on the user, note it in the file if it matters and reply with at most one line. Don't redeliver the item and don't report progress.
+- **The whole item is the last thing on screen.** Do every file edit and dispatch first, then send the item as the turn's final message, with no tool call after it: tool output buries what came before it, and text sent between tool calls may never be shown. When a notification or message arrives while an item waits, note it in the file if it matters, then send at most one line of news and the whole item again, from step marker to closing line. Never point at it instead (`Step 5 is still waiting on you`, `Step 5 above`).
 - **Ask in plain text.** Never use {{QUESTION_TOOL}} or any other question dialog. {{QUESTION_TOOL_REASON}} Give DECIDE options as `a)`, `b)`, `c)`, so the user can answer with one letter: the one you recommend at `a)`, and your view in one line above them (see [Step 2](#step-2--deliver-one-item)).
 - **No status dumps.** The file is the record; one item is what they get.
 
@@ -202,7 +202,7 @@ When every item is `[x]` or `[~]`, bring back the deferred ones. When those are 
 4. **Finish everything under `## Work`.** Do the `queued — main` items yourself and dispatch anything still `queued after`. Wait for the running agents, as **Background agents** says. Check each result before you count it done: read the diff, open the PR, or read the remote change back. Don't come back with a question you could have put on the list. If one thing gets stuck, finish the rest and report it at the end.
 5. **Carry on with the main flow's next step right there**, following that flow's own rules — pln's next interview question, dispatching the fix workers with their decisions, the next deploy step. Don't stop and wait for permission to resume; they already said yes to `Continue?`, or just answered the last decision. If `Returns to: nothing`, stop once the work is done.
 
-From here on, the mode is **off**. Answer the rest of the session normally: no step markers, no `Continue?`, no one-item limit, no list upkeep. That includes the main flow's own questions — if pln asks one question at a time, that's pln's pacing, not this skill's. Don't slip back into one-by-one habits because they were in effect a few turns ago. Only a new `{{ONE_BY_ONE_CMD}}` switches it on again, with a new list and the same scope.
+From here on, the mode is **off**. Answer the rest of the session normally: no step markers, no `Continue?`, no one-item limit, no list upkeep. That includes the main flow's own questions — if pln asks one question at a time, that's pln's pacing, not this skill's. Only a new `{{ONE_BY_ONE_CMD}}` switches it on again, with a new list and the same scope.
 
 If the session ends mid-list, the file stands on its own. On a later `{{ONE_BY_ONE_CMD}}`, check the list directory's `latest.md` first: if it's `active`, offer to resume it from the current item instead of starting a new list.
 

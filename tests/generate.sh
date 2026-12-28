@@ -1993,6 +1993,15 @@ for f in "$real_x/phases/pln/finish-ship.md" "$real_x/phases/pln-pr/ship-watch.m
   has "$f" 'To take these one at a time, type `$one-by-one`.' "$f does not offer \$one-by-one under the user's steps"
 done
 
+# An item still waiting on the user is sent again whole, last in the turn. The
+# rule was once "Don't redeliver the item", and a run answered each background
+# result with "Step 5 is still waiting on you" about a step not on screen.
+for f in "$obo_c" "$obo_x"; do
+  has "$f" 'with no tool call after it' "$f does not keep the item last in the turn"
+  has "$f" 'the whole item again, from step marker to closing line' "$f does not send a waiting item again whole"
+  hasnt "$f" "Don't redeliver the item" "$f forbids sending a waiting item again"
+done
+
 # Lists live under pln's state dir, never the maintainer's old ~/.one-by-one.
 for f in "$obo_c" "$obo_x"; do
   hasnt "$f" '.one-by-one/' "$f still names a ~/.one-by-one list path"
@@ -2005,7 +2014,7 @@ done
 # rules instead of pln's Style include partly to stay short enough not to need
 # them — so the whole file must fit, or a long session loses its tail, which is
 # "Turning it off". 22500 bytes is that window at this corpus's measured ~4.5
-# bytes per token, with no margin: the claude build is ~22,100 bytes. 4.5 is the
+# bytes per token, with no margin: the claude build is ~22,400 bytes. 4.5 is the
 # corpus average, not this file's measured ratio, so treat a build near the
 # ceiling as at risk and trim it rather than move the number.
 #

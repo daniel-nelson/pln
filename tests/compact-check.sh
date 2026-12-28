@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# tests/compact-check.sh — bin/pln-compact-check against scratch transcripts.
+# tests/compact-check.sh — bin/pln-compact-check and bin/pln-context-size
+# against scratch transcripts.
 #
 # The transcript lines below are cut-down copies of the records Claude Code
 # writes: a router load is a user record carrying the router heading, a
@@ -99,5 +100,51 @@ mkdir -m 500 "$state"
 silent "$(transcript "$LOAD" "$BOUNDARY" "$PROMPT")" \
   "a state dir it could not write was used; the announcement would repeat on every prompt"
 chmod 700 "$state"
+
+# ─── bin/pln-context-size ────────────────────────────────────────────────────
+SIZE="$ROOT/bin/pln-context-size"
+[ -x "$SIZE" ] || fail "bin/pln-context-size is missing or not executable"
+export CLAUDE_CONFIG_DIR="$WORK/claude"
+mkdir -p "$CLAUDE_CONFIG_DIR/projects/-a" "$CLAUDE_CONFIG_DIR/projects/-b"
+usage() { # usage <sidechain> <input> <created> <read>
+  printf '{"isSidechain":%s,"type":"assistant","message":{"content":[{"type":"text","text":"x"}],"usage":{"input_tokens":%s,"cache_creation_input_tokens":%s,"cache_read_input_tokens":%s,"output_tokens":999999,"cache_creation":{"ephemeral_1h_input_tokens":%s},"iterations":[{"input_tokens":7}]}}}' "$1" "$2" "$3" "$4" "$3"
+}
+session() { # session <project> <id> <record>...
+  local f="$CLAUDE_CONFIG_DIR/projects/$1/$2.jsonl" r
+  shift 2
+  : > "$f"
+  for r in "$@"; do printf '%s\n' "$r" >> "$f"; done
+}
+size_is() { # size_is <session-id> <tokens> <yes|no> <message>
+  local out rc=0
+  out="$(CLAUDE_CODE_SESSION_ID="$1" "$SIZE")" || rc=$?
+  [ "$rc" -eq 0 ] || fail "pln-context-size exited $rc: $4"
+  [ "$out" = "CONTEXT_TOKENS=$2
+SUGGEST_COMPACT=$3" ] || fail "$4 (got: $out)"
+}
+
+# The threshold, from the three input fields together and nothing else.
+session -a s1 "$(usage false 1 1 1)" "$(usage false 2 9998 240000)"
+size_is s1 250000 yes "a conversation at the threshold was not measured or not suggested"
+session -a s2 "$(usage false 2 9997 240000)"
+size_is s2 249999 no "a conversation under the threshold was suggested"
+# Neither a subagent's size nor a zero record is the conversation's.
+session -a s3 "$(usage false 0 1000 9000)" "$(usage true 0 0 900000)" "$(usage false 0 0 0)"
+size_is s3 10000 no "a subagent or an empty usage record was taken for the conversation's size"
+# What was there before a compaction is gone.
+session -a s4 "$(usage false 0 0 400000)" "$BOUNDARY" "$SUMMARY"
+size_is s4 unknown no "the size from before a compaction was reported after it"
+session -a s5 "$(usage false 0 0 400000)" "$BOUNDARY" "$(usage false 0 0 130000)"
+size_is s5 130000 no "a compacted conversation was measured from before the compaction"
+# The newest of two transcripts for one session.
+session -a s6 "$(usage false 0 0 300000)"
+session -b s6 "$(usage false 0 0 5000)"
+touch -t 202001010000 "$CLAUDE_CONFIG_DIR/projects/-a/s6.jsonl"
+size_is s6 5000 no "an older transcript of the same session was measured"
+# Nothing to read is an answer, never an error.
+size_is missing unknown no "a session with no transcript was not unknown"
+size_is '' unknown no "an unset session id was not unknown"
+size_is '../-a/s1' unknown no "a session id was used as a path"
+CLAUDE_CONFIG_DIR="$WORK/none" size_is s1 unknown no "a missing config dir was not unknown"
 
 echo "OK"

@@ -1790,6 +1790,41 @@ done
 has "$real_c/SKILL.md" "Write the text only once every call's own result is back" \
   "the claude router lets a late notification result print over a question"
 
+# ─── earlier deployment steps come up only at the start of a new plan ────────
+# The question sat in the readiness sweep, which every compaction reruns: a run
+# the user had just told to continue its review stopped to ask about another
+# pull request's deploy. The outline phase is the only file a new plan starts
+# in, so the call lives there and in no router and no other phase.
+for host_out in "$real_c" "$real_x"; do
+  callers="$(cd "$host_out" && grep -rlF 'bin/pln-todo deploy-steps' SKILL.md */SKILL.md phases | sort | tr '\n' ' ')"
+  [ "$callers" = 'phases/pln/outline.md ' ] \
+    || fail "$host_out runs the deployment-step check from '$callers', not from the outline phase alone"
+  has "$host_out/phases/pln/outline.md" 'While this run has no `PLAN.md` and this conversation has not already asked' \
+    "$host_out/phases/pln/outline.md asks about earlier deployment steps in a plan already under way"
+  has "$host_out/phases/pln/outline.md" "Not an earlier pull request's deployment steps" \
+    "$host_out/phases/pln/outline.md lets an unattended run stop on the deployment-step question"
+done
+
+# ─── the approval gate suggests compacting a long conversation ───────────────
+# Only the claude build has a transcript to measure. The letters are written
+# down first because the reply arrives after the compaction, and a letter read
+# against a lossy summary could adopt a different option.
+hook_gate="$(cd "$real_c" && pwd -P)"
+has "$real_c/phases/pln/review-approval.md" "$hook_gate/bin/pln-context-size" \
+  "the claude approval gate does not measure the conversation"
+has "$real_c/phases/pln/review-approval.md" 'type `/compact` first, then send your letter' \
+  "the claude approval gate never suggests compacting"
+has "$real_c/phases/pln/review-approval.md" 'is read against that record, never against the summary' \
+  "the claude approval gate reads a letter sent after a compaction from the summary"
+has "$real_c/phases/pln/review-approval.md" 'once they have chosen, start building whatever the size' \
+  "the claude approval gate lets a run stop after adoption to suggest compacting"
+while IFS= read -r f; do
+  case "$f" in
+    "$real_c/phases/pln/review-approval.md") ;;
+    *) fail "$f names pln-context-size; only the claude approval gate uses it" ;;
+  esac
+done < <(grep -rlF 'pln-context-size' "$real_c" "$real_x" --include='*.md')
+
 # ─── a plan wider than one wave still asks its first question early ───────────
 # The held-output rule releases when the work quiesces, and waves made "the
 # work" bigger than the items the walk has reached: a plan needing four waves
@@ -2294,10 +2329,10 @@ for host_out in "$real_c" "$real_x"; do
     hasnt "$f" 'CLAUDE_SKILL_DIR}/bin/pln-todo' "$f reaches the to-do-list helper through a Claude variable"
     todo_callers=$((todo_callers + 1))
   done < <(grep -rlF 'bin/pln-todo' "$host_out")
-  # 14: the two routers joined at 1.143.0, when the readiness sweep began
-  # asking `pln-todo deploy-steps` for deployment steps whose PR has merged.
-  [ "$todo_callers" = "14" ] \
-    || fail "$host_out names the to-do-list helper in $todo_callers files, expected 14"
+  # 12: the two routers left at 1.157.0, when the deployment-step question
+  # moved from the readiness sweep to a new plan's pre-flight.
+  [ "$todo_callers" = "12" ] \
+    || fail "$host_out names the to-do-list helper in $todo_callers files, expected 12"
   # The implementation phase's pre-message readiness check has the same hazard
   # and the same answer: the absolute output root, never {{SKILL_DIR}}, since
   # /pln-simplify routes into this phase document and never sets $_PLN_DIR.

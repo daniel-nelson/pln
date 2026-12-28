@@ -2773,7 +2773,7 @@ EOF
       esac
     done
     project_context "$project"
-    # Run at the start of every invocation, in projects that may have no to-do
+    # Run at the start of every new plan, in projects that may have no to-do
     # list at all, so finding none is an answer and not a failure.
     if ! resolve_root "$create_flag" ''; then
       printf 'DEPLOY_STEPS=0\nDUE=0\nUNKNOWN=0\n'
@@ -2827,7 +2827,7 @@ When the user answers:
     pln-todo archive --id ID --disposition resolved-elsewhere --evidence "<their words>"
 - A step they say will not be done is archived the same way, --disposition dropped.
 - A step they say is not done yet stays as it is, and nothing more is said
-  about it in this invocation. The next invocation asks again.
+  about it in this run. The next new plan asks again.
 Then go on with this invocation from where it stopped. This question does not
 use up the invocation's one readiness question.
 

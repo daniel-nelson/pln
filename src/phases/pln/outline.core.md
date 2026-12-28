@@ -10,7 +10,7 @@ Read this file in full before the first outline action. It owns pre-flight, plan
 
 Create `PLAN.md` with `Phase: outline` in its own top-level `## Phase` section before showing the dashboard. If the user edits scope, update the skeleton and keep `Phase: outline`. In normal and auto modes, missing confirmation leaves `Phase: outline`: do not infer confirmation from auto mode or start the interview, review, scheduling, or implementation. After the user accepts the displayed outline—or after delegated mode displays it—finish all outline writes, set `Phase: interview`, then read the mapped interview phase in full before its first action.
 
-**A run `{{AUTO_PLN_CMD}}` started asks none of this phase's questions.** Not who wrote a document, not where the to-do list lives, not a migration or tracker offer, not an unclear verification command. `{{OUTPUT_ROOT}}/auto-pln/SKILL.md` says what it records in place of each answer. Write its `Mode: auto-pln` line under the cursor with the skeleton; a later phase or a restarted session knows the run by that line.
+**A run `{{AUTO_PLN_CMD}}` started asks none of this phase's questions.** Not an earlier pull request's deployment steps, not who wrote a document, not where the to-do list lives, not a migration or tracker offer, not an unclear verification command. `{{OUTPUT_ROOT}}/auto-pln/SKILL.md` says what it records in place of each answer. Write its `Mode: auto-pln` line under the cursor with the skeleton; a later phase or a restarted session knows the run by that line.
 
 **The active-turn lifecycle's one named exception lives here.** An outline turn that ends on a question — from the to-do-location question through every showing of the outline checkpoint — may end with two kinds of work still running: the pre-flight research worker, and the checkpoint's item research wave. Nothing else qualifies. The question is open, so the lifecycle's hold applies in full: step 2 of its terminal-state audit (consume every completed result) is waived while it stands, and each worker finishes into its own artifacts, unread. A completion that wakes the coordinator while that question is open gets no output at all — no tool call and no text. The user's answer ends the hold: that turn reconciles every handle and consumes whatever has landed before it does anything else.
 
@@ -33,6 +33,8 @@ Implementation never begins while items still have open per-item questions. If t
 Cross-cutting concerns (mid-item discovery, auto-mode behavior, spinoffs, continuous learning + memory) are described in the next section.
 
 ### Step 1. Pre-flight
+
+**Ask about earlier deployment steps only here, and only for a new plan.** While this run has no `PLAN.md` and this conversation has not already asked, first run `{{OUTPUT_ROOT}}/bin/pln-todo deploy-steps --no-create`; on `DUE=` above 0, follow its `GUIDE_BEGIN` block before anything else. A continued plan, a reload after a compaction and `{{PLN_PR_CMD}}` never run it: the steps belong to pull requests that have already merged, and asking there stops work the user has already set going.
 
 Before producing the initial plan:
 

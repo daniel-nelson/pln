@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# pln-context-size — how large this Claude Code conversation is, in tokens, and
+# whether the approval gate should suggest `/compact` before the build starts.
+#
+# Prints two lines and always exits 0:
+#   CONTEXT_TOKENS=<n>|unknown
+#   SUGGEST_COMPACT=yes|no
+#
+# Why a helper: a model cannot see its own context size, and a skill cannot run
+# `/compact` (Claude Code offers it to the user only), so the most pln can do is
+# suggest it at the one stop where the user is already answering.
+#
+# Why 250000: compacting and reloading pln lands at roughly 125,000-170,000
+# tokens, so below this there is little to win back. Current 1M-window models
+# compact by themselves near 400,000, which from here is often mid-build.
+#
+# The size is the last request's input tokens, read from this session's own
+# transcript. The transcript format is Claude Code's and undocumented; when the
+# session, the transcript or the usage record cannot be found, the answer is
+# `unknown` and nothing is suggested.
+set -u
+
+THRESHOLD=250000
+
+unknown() {
+  printf 'CONTEXT_TOKENS=unknown\nSUGGEST_COMPACT=no\n'
+  exit 0
+}
+
+sid="${CLAUDE_CODE_SESSION_ID:-}"
+case "$sid" in '' | *[!A-Za-z0-9-]*) unknown ;; esac
+root="${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}/projects"
+[ -d "$root" ] || unknown
+
+# A session that changed directory can leave a transcript under two projects;
+# the live one is the newest.
+transcript=''
+for f in "$root"/*/"$sid.jsonl"; do
+  [ -f "$f" ] || continue
+  if [ -z "$transcript" ] || [ "$f" -nt "$transcript" ]; then transcript="$f"; fi
+done
+[ -n "$transcript" ] || unknown
+
+# Usage recorded before the last compaction describes a conversation that is
+# gone. Records written for calls made inside a script carry zeros, and a
+# subagent's carry its own size, so neither counts.
+boundary="$(grep -n -F -- '"subtype":"compact_boundary"' "$transcript" 2>/dev/null | tail -n 1 | cut -d: -f1)"
+tokens="$(tail -n "+$((${boundary:-0} + 1))" "$transcript" 2>/dev/null \
+  | grep -F '"type":"assistant"' | grep -v -F '"isSidechain":true' \
+  | grep -o '"usage":{[^{}]*' \
+  | awk '
+      function num(key) {
+        if (!match($0, "\"" key "\":[0-9]+")) return 0
+        return substr($0, RSTART + length(key) + 3, RLENGTH - length(key) - 3) + 0
+      }
+      {
+        n = num("input_tokens") + num("cache_read_input_tokens") + num("cache_creation_input_tokens")
+        if (n > 0) last = n
+      }
+      END { printf "%d", last }')"
+case "$tokens" in '' | 0 | *[!0-9]*) unknown ;; esac
+
+suggest=no
+[ "$tokens" -lt "$THRESHOLD" ] || suggest=yes
+printf 'CONTEXT_TOKENS=%s\nSUGGEST_COMPACT=%s\n' "$tokens" "$suggest"
+exit 0

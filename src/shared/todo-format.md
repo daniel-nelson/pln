@@ -119,7 +119,7 @@ A step only a person can take once a PR has merged and deployed — a console co
 
 - **They render first**, under `## Required deployment steps`, one PR after another and each PR's steps in id order, every line ending with its PR's URL. `list` reports `DEPLOY_STEPS_OPEN=`.
 - **No run claims one.** `claim` refuses it: the work is a person's, and a run holding it would read as someone doing it.
-- **They come due at the merge, and are asked about until they are done.** `pln-todo deploy-steps` asks `gh` for each PR's state and reports `DUE=`, the steps whose PR has merged. The readiness sweep runs it at the start of every invocation and, when any is due, stops before everything else — the same place, and for the same reason, as the question about who wrote a document: the user hears about it as close to the deploy as a run can manage. A step whose PR is open, closed unmerged, or whose state cannot be read — no `gh`, or a host it cannot answer for — is never raised.
+- **They come due at the merge, and are asked about until they are done.** `pln-todo deploy-steps` asks `gh` for each PR's state and reports `DUE=`, the steps whose PR has merged. A new plan's pre-flight runs it and, when any is due, stops before everything else, while the user is still there to answer. No other point in a run does: a continued plan, a reload after a compaction and `{{PLN_PR_CMD}}` never ask. A step whose PR is open, closed unmerged, or whose state cannot be read — no `gh`, or a host it cannot answer for — is never raised.
 - **A step leaves the list when the user says it is done**, archived `resolved-elsewhere` with their words as the evidence, under the same rule as any item they report done.
 
 ### `touches` and `holds`
